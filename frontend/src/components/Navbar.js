@@ -8,7 +8,9 @@ import Slide from "@material-ui/core/Slide/Slide";
 import Modal from "@material-ui/core/Modal/Modal";
 import Card from "@material-ui/core/Card/Card";
 import CardMedia from "@material-ui/core/CardMedia/CardMedia";
-import {allDescriptions, getGoodOrEvil, GOOD_TEAM} from "../model/constants";
+import {allDescriptions, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
+import Avatar from "@material-ui/core/Avatar/Avatar";
+import ListItemAvatar from "@material-ui/core/ListItemAvatar/ListItemAvatar";
 import CardContent from "@material-ui/core/CardContent/CardContent";
 import {makeStyles, withTheme} from "@material-ui/core";
 import QUESTS_RULES from "../images/quests.jpg";
@@ -17,11 +19,8 @@ import Container from "@material-ui/core/Container/Container";
 import Divider from "@material-ui/core/Divider/Divider";
 import List from "@material-ui/core/List/List";
 import ListItem from "@material-ui/core/ListItem/ListItem";
-import ListItemIcon from "@material-ui/core/ListItemIcon/ListItemIcon";
 import ListItemText from "@material-ui/core/ListItemText/ListItemText";
 import {evilColor, goodColor} from "./CharacterInfo";
-import BeenhereIcon from '@material-ui/icons/Beenhere';
-import WhatshotIcon from '@material-ui/icons/Whatshot';
 import CloseIcon from '@material-ui/icons/Close';
 import HomeIcon from '@material-ui/icons/Home';
 import {Link} from "react-router-dom";
@@ -69,9 +68,9 @@ export const CharactersInfo =()=> {
             allDescriptions.map(({description, character}) => {
                 const isGood = getGoodOrEvil(character) === GOOD_TEAM;
                 return <ListItem key={character} style={{color: (isGood ? goodColor : evilColor)}}>
-                    <ListItemIcon style={{color: (isGood ? goodColor : evilColor)}}>
-                        {isGood ? <BeenhereIcon/> : <WhatshotIcon/>}
-                    </ListItemIcon>
+                    <ListItemAvatar>
+                        <Avatar alt={character} src={getSource(character)}/>
+                    </ListItemAvatar>
                     <ListItemText primary={character} secondary={description}/>
                     <Divider/>
                 </ListItem>
