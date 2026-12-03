@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
@@ -62,37 +61,25 @@ func main() {
 	})
 
 	router.POST("/Games/:id/players/:name", func(c *gin.Context) {
-		id, valid := gameID(c)
-		if !valid {
-			return
-		}
+		id := c.Param("id")
 		game, err := repo.AddPlayer(id, c.Param("name"))
 		respond(c, game, err)
 	})
 
 	router.POST("/startGame/:id", func(c *gin.Context) {
-		id, valid := gameID(c)
-		if !valid {
-			return
-		}
+		id := c.Param("id")
 		character, err := repo.StartGame(id, c.GetHeader(TOKEN_HEADER))
 		respond(c, character, err)
 	})
 
 	router.GET("/game/:id/players/:name/character", func(c *gin.Context) {
-		id, valid := gameID(c)
-		if !valid {
-			return
-		}
+		id := c.Param("id")
 		character, err := repo.GetCharacter(id, c.Param("name"), c.GetHeader(TOKEN_HEADER))
 		respond(c, character, err)
 	})
 
 	router.GET("/games/:id/players/:name", func(c *gin.Context) {
-		id, valid := gameID(c)
-		if !valid {
-			return
-		}
+		id := c.Param("id")
 		game, err := repo.GetGame(id)
 		respond(c, game, err)
 	})
@@ -116,15 +103,6 @@ func main() {
 	if err := router.Run(":" + port); err != nil {
 		log.Fatal(err)
 	}
-}
-
-func gameID(c *gin.Context) (int, bool) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		fail(c, http.StatusBadRequest, "invalid game id")
-		return 0, false
-	}
-	return id, true
 }
 
 func respond(c *gin.Context, data interface{}, err error) {

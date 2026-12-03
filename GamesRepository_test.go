@@ -3,18 +3,19 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 )
 
 func newTestRepo() *GamesRepository {
-	return &GamesRepository{games: make(map[int]*Game), nextGameID: 1, nextPlayerID: 1}
+	return newGamesRepository()
 }
 
 // startedGame crea una partida con el admin y los jugadores dados, la empieza
 // y devuelve su ID junto con el token de cada jugador.
-func startedGame(t *testing.T, repo *GamesRepository, admin string, players ...string) (int, map[string]string) {
+func startedGame(t *testing.T, repo *GamesRepository, admin string, players ...string) (string, map[string]string) {
 	t.Helper()
 	created := repo.CreateGame(admin)
 	tokens := map[string]string{admin: created.Token}
@@ -125,5 +126,61 @@ func TestRemoveInactive(t *testing.T) {
 	}
 	if _, err := repo.GetGame(activeID); err != nil {
 		t.Errorf("expected active game to remain, got %v", err)
+	}
+}
+
+var codePattern = regexp.MustCompile("^[" + codeAlphabet + "]{5}$")
+
+func TestGameCodeFormat(t *testing.T) {
+	repo := newTestRepo()
+	for i := 0; i < 1000; i++ {
+		code := repo.CreateGame("admin").ID
+		if !codePattern.MatchString(code) {
+			t.Fatalf("unexpected code format: %q", code)
+		}
+	}
+}
+
+func TestGameCodesNeverRepeat(t *testing.T) {
+	repo := newTestRepo()
+	seen := make(map[string]bool)
+	for i := 0; i < 50000; i++ {
+		code := repo.CreateGame("admin").ID
+		if seen[code] {
+			t.Fatalf("code %q issued twice", code)
+		}
+		seen[code] = true
+	}
+}
+
+func TestCodesOfDeletedGamesAreNotReused(t *testing.T) {
+	repo := newTestRepo()
+	old := repo.CreateGame("old").ID
+	repo.games[old].lastActivity = time.Now().Add(-3 * time.Hour)
+	repo.RemoveInactive(time.Now().Add(-2 * time.Hour))
+
+	if _, used := repo.usedCodes[old]; !used {
+		t.Fatalf("code %q of a deleted game was forgotten", old)
+	}
+}
+
+func TestCodeGrowsWhenSpaceIsCrowded(t *testing.T) {
+	repo := newTestRepo()
+	// Marcar como usados todos los códigos de 1 carácter fuerza colisiones;
+	// newGameCode debe alargar el código en vez de quedarse en un loop.
+	for _, c := range codeAlphabet {
+		repo.usedCodes[string(c)] = struct{}{}
+	}
+	code := repo.newGameCodeOfLength(1)
+	if len(code) < 2 {
+		t.Fatalf("expected a longer code, got %q", code)
+	}
+}
+
+func TestLookupIsCaseAndSpaceInsensitive(t *testing.T) {
+	repo := newTestRepo()
+	code := repo.CreateGame("admin").ID
+	if _, err := repo.GetGame("  " + strings.ToLower(code) + " "); err != nil {
+		t.Errorf("lookup with lowercase/spaces failed: %v", err)
 	}
 }

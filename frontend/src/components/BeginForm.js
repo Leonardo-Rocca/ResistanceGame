@@ -15,7 +15,7 @@ export default function ({player, game, start,players,getGame,getCharacterInfo})
     return                   <div>
         Jugador: {player}
         <br/>
-        Codigo de Partida: {game}
+        Código de partida: <b>{game}</b>
         <br/>
 
         <ShareGame game={game}/>

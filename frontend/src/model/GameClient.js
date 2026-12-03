@@ -13,14 +13,14 @@ export default function GameClient(playerName, token) {
 
         createGame: (configuration) => myFetch(host + '/game/players/' + playerName, 'POST', configuration) //JSON.stringify(playerName),
         ,
-        joinGame: (game) => myFetch(host + '/Games/' + game + '/players/' + playerName, 'POST', {}) //JSON.stringify(playerName),
+        joinGame: (game) => myFetch(host + '/Games/' + encodeURIComponent(game) + '/players/' + playerName, 'POST', {}) //JSON.stringify(playerName),
         ,
-        getCharacterInfo: (game) => myFetch(host + '/game/' + game + '/players/' + playerName + '/character', 'GET', undefined, token),
+        getCharacterInfo: (game) => myFetch(host + '/game/' + encodeURIComponent(game) + '/players/' + playerName + '/character', 'GET', undefined, token),
 
-        getGame: (game) => myFetch(host + '/games/' + game + '/players/' + playerName, 'GET'),
+        getGame: (game) => myFetch(host + '/games/' + encodeURIComponent(game) + '/players/' + playerName, 'GET'),
 
         startGame(id) {
-            return myFetch(host + '/startGame/' + id, 'POST', {}, token) //JSON.stringify(playerName),
+            return myFetch(host + '/startGame/' + encodeURIComponent(id), 'POST', {}, token) //JSON.stringify(playerName),
         }
 
     }

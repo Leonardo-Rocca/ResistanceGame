@@ -65,11 +65,14 @@ export function Game() {
     };
 
 
-    let joinGame = (player,game)=>  GameClient(player).joinGame(game).then(resp => resp.json())
+    let joinGame = (player, rawGame) => {
+        const game = rawGame.trim().toUpperCase();
+        return GameClient(player).joinGame(game).then(resp => resp.json())
         .then(r => {
             if (r.error) return alert(joinErrors[r.error] || "No se pudo unir a la partida: " + r.error);
             setState({player: player, game: game, token: r.data.Token, players: [...r.data.Players, r.data.Admin]});
         });
+    };
 
 
     const customHistory = createBrowserHistory();

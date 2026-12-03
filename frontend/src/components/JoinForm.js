@@ -21,9 +21,11 @@ export default function (props) {
         <h2> Unirse</h2>
         <div style={{display: 'flex', flexDirection: 'column',}} className="d-flex flex-column bd-highlight mb-3">
             <FormGroup >
-                <InputLabel htmlFor="game" required>Codigo de Partida</InputLabel>
-            <TextField required id="game" aria-describedby="my-helper-text" name="game" type="number" defaultValue={props.gameId}
-                   inputRef={inputGame} onChange={handleDisable}/>
+                <InputLabel htmlFor="game" required>Código de partida</InputLabel>
+            <TextField required id="game" aria-describedby="my-helper-text" name="game" defaultValue={props.gameId}
+                   inputRef={inputGame} onChange={handleDisable} placeholder="Ej: K7QX2"
+                   inputProps={{autoCapitalize: "characters", autoComplete: "off", spellCheck: false, maxLength: 10,
+                       style: {textTransform: "uppercase", letterSpacing: "0.15em"}}}/>
 
             <InputLabel htmlFor="newNamet" required>Nombre del Jugador</InputLabel>
             <TextField required id="newName" aria-describedby="my-helper-text" name="player"

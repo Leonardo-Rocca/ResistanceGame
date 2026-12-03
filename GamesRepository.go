@@ -6,13 +6,15 @@ import (
 	"encoding/hex"
 	"errors"
 	"log"
+	"math/big"
 	"math/rand"
+	"strings"
 	"sync"
 	"time"
 )
 
 type Game struct {
-	ID           int
+	ID           string // código de partida, ver newGameCode
 	Admin        Player
 	Players      []Player
 	Characters   []CharacterInfo
@@ -25,7 +27,7 @@ type Game struct {
 // GameView es lo que ve un jugador de la partida. No incluye los personajes:
 // cada jugador obtiene solo el suyo con GetCharacter.
 type GameView struct {
-	ID      int
+	ID      string
 	Admin   Player
 	Players []Player
 	Started bool
@@ -84,11 +86,21 @@ var (
 // GamesRepository guarda las partidas en memoria. Todas las operaciones
 // toman el mutex porque Gin atiende cada request en una goroutine distinta.
 type GamesRepository struct {
-	mu           sync.Mutex
-	games        map[int]*Game
-	nextGameID   int
+	mu    sync.Mutex
+	games map[string]*Game
+	// usedCodes guarda todos los códigos emitidos desde que arrancó el
+	// servidor, incluidos los de partidas ya borradas, para que un código
+	// nunca se reutilice: un link viejo no debe llevar a una partida nueva.
+	usedCodes    map[string]struct{}
 	nextPlayerID int
 }
+
+// Alfabeto de los códigos de partida: mayúsculas y dígitos sin los que se
+// confunden al leerlos o dictarlos (0/O, 1/I/L).
+const (
+	codeAlphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+	codeLength   = 5 // 31^5 ≈ 28 millones de códigos
+)
 
 var (
 	instance *GamesRepository
@@ -97,13 +109,60 @@ var (
 
 func GetGamesRepository() *GamesRepository {
 	once.Do(func() {
-		instance = &GamesRepository{games: make(map[int]*Game), nextGameID: 1, nextPlayerID: 1}
+		instance = newGamesRepository()
 		rand.Seed(time.Now().UnixNano())
 	})
 	return instance
 }
 
-func (repo *GamesRepository) GetGame(gameID int) (GameView, error) {
+func newGamesRepository() *GamesRepository {
+	return &GamesRepository{
+		games:        make(map[string]*Game),
+		usedCodes:    make(map[string]struct{}),
+		nextPlayerID: 1,
+	}
+}
+
+// NormalizeCode acepta el código como lo escriba el jugador (minúsculas,
+// espacios alrededor).
+func NormalizeCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}
+
+// newGameCode genera un código aleatorio que nunca se emitió antes. Si hay
+// muchas colisiones seguidas (el espacio se está llenando), alarga el código.
+// Debe llamarse con el mutex tomado.
+func (repo *GamesRepository) newGameCode() string {
+	return repo.newGameCodeOfLength(codeLength)
+}
+
+func (repo *GamesRepository) newGameCodeOfLength(length int) string {
+	for attempt := 1; ; attempt++ {
+		code := randomCode(length)
+		if _, used := repo.usedCodes[code]; !used {
+			repo.usedCodes[code] = struct{}{}
+			return code
+		}
+		if attempt%10 == 0 {
+			length++
+		}
+	}
+}
+
+func randomCode(length int) string {
+	max := big.NewInt(int64(len(codeAlphabet)))
+	code := make([]byte, length)
+	for i := range code {
+		n, err := crand.Int(crand.Reader, max)
+		if err != nil {
+			panic(err) // crypto/rand no falla en las plataformas soportadas
+		}
+		code[i] = codeAlphabet[n.Int64()]
+	}
+	return string(code)
+}
+
+func (repo *GamesRepository) GetGame(gameID string) (GameView, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -118,9 +177,8 @@ func (repo *GamesRepository) CreateGame(adminName string) JoinResult {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
-	repo.nextGameID++
 	game := &Game{
-		ID:           repo.nextGameID,
+		ID:           repo.newGameCode(),
 		Admin:        repo.newPlayer(adminName),
 		Players:      make([]Player, 0),
 		lastActivity: time.Now(),
@@ -130,7 +188,7 @@ func (repo *GamesRepository) CreateGame(adminName string) JoinResult {
 	return JoinResult{GameView: game.view(), Token: game.issueToken(adminName)}
 }
 
-func (repo *GamesRepository) AddPlayer(gameID int, playerName string) (JoinResult, error) {
+func (repo *GamesRepository) AddPlayer(gameID string, playerName string) (JoinResult, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -154,7 +212,7 @@ func (repo *GamesRepository) AddPlayer(gameID int, playerName string) (JoinResul
 // StartGame reparte los personajes y devuelve el del admin. Solo el admin
 // (con su token) puede empezar la partida. Si ya había empezado, devuelve el
 // personaje ya asignado sin volver a repartir.
-func (repo *GamesRepository) StartGame(gameID int, token string) (CharacterInfo, error) {
+func (repo *GamesRepository) StartGame(gameID string, token string) (CharacterInfo, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -172,7 +230,7 @@ func (repo *GamesRepository) StartGame(gameID int, token string) (CharacterInfo,
 }
 
 // GetCharacter devuelve el personaje de un jugador solo si el token es el suyo.
-func (repo *GamesRepository) GetCharacter(gameID int, playerName, token string) (CharacterInfo, error) {
+func (repo *GamesRepository) GetCharacter(gameID string, playerName, token string) (CharacterInfo, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -216,8 +274,8 @@ func (repo *GamesRepository) StartCleanup(every, ttl time.Duration) {
 }
 
 // touch busca la partida y registra actividad. Debe llamarse con el mutex tomado.
-func (repo *GamesRepository) touch(gameID int) (*Game, error) {
-	game, ok := repo.games[gameID]
+func (repo *GamesRepository) touch(gameID string) (*Game, error) {
+	game, ok := repo.games[NormalizeCode(gameID)]
 	if !ok {
 		return nil, ErrGameNotFound
 	}

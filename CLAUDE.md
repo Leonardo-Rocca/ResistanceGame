@@ -33,7 +33,8 @@ Go tests: `go test -race ./...` (single test: `go test -run TestRemoveInactive .
 - Each player gets a secret token when they create or join a game (`JoinResult.Token`). Tokens live in the unexported `Game.tokens` map, so they never appear in JSON. The client sends the token in the `X-Player-Token` header. `/character` requires the token of the player named in the URL, and `/startGame` requires the admin's token; a wrong or missing token returns 403.
 - Errors are sentinel values (`ErrGameNotFound`, `ErrPlayerNotFound`, `ErrTooManyPlayers`, `ErrGameAlreadyStarted`) that `respond()` in `main.go` maps to 404/409. Error responses look like `{"status": <code>, "error": "..."}`; successes look like `{"status": 200, "data": ...}`.
 - `assignCharacters()` shuffles the players (including the admin) and assigns roles by position from a fixed list: `SERVANT, MINION, MERLIN, ASSASSIN, SERVANT, PERCIVAL, MORGANA, SERVANT, OBERON, MORDRED`. Each `CharacterInfo.Info` map is that role's hidden knowledge: evil players see each other (except Oberon), Merlin sees the evil players except Mordred, and Percival sees Merlin and Morgana, both labeled as `MERLIN`. The game supports at most 10 players (`MaxPlayers`), and players can't join once it has started. Calling `StartGame` again returns the existing assignment.
-- Players are identified by name, not ID. Game IDs start at 2.
+- Players are identified by name, not ID.
+- Game IDs are random 5-character codes from `codeAlphabet`, which leaves out characters that are easy to confuse (0/O, 1/I/L). They come from `crypto/rand`. `usedCodes` remembers every code issued since startup, including codes of deleted games, so a code is never reused while the server runs and an old link can't lead to a new game. After repeated collisions the code gets one character longer. `touch()` normalizes lookups with `NormalizeCode` (trims spaces, uppercases).
 
 **API routes** (the frontend calls these through `frontend/src/model/GameClient.js`):
 - `POST /game/players/:name`: create a game with `:name` as admin; returns the game view plus the admin's `Token`
@@ -42,13 +43,13 @@ Go tests: `go test -race ./...` (single test: `go test -run TestRemoveInactive .
 - `GET /game/:id/players/:name/character`: get a player's role and hidden info (that player's token required)
 - `GET /games/:id/players/:name`: get the game state
 
-Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match it exactly.
+Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match it exactly. `:id` is the game code.
 
 **Frontend:**
 - `GameClient.js` uses relative URLs (`host = ""`), since the frontend is always served from the same origin as the API.- `components/Game.js` keeps `{player, game, token, ...}` in React state mirrored to `localStorage` (`APP_STATE`), and passes the token to `GameClient(playerName, token)`. API errors come back as `r.error`; create, join, start and character calls show an `alert` on error, while polling ignores errors.
 - `src/model/constants.js` holds the role names, the Spanish role descriptions, the good/evil classification, and role → image mappings. Keep it in sync with the `Character` constants in `GamesRepository.go`.
 - The UI tree is `App.js` → `MainPanel.tsx` → `components/Game.js`, which handles the create/join/start flow.
-- After creating a game, the admin's waiting screen (`BeginForm.js`) shows `ShareGame.js`, which builds an invite link to `/join/:id` (the route pre-fills the game code). The share button uses `navigator.share` when the browser has it, and falls back to a WhatsApp link.
+- After creating a game, the admin's waiting screen (`BeginForm.js`) shows `ShareGame.js`, which builds an invite link to `/join/:code` (the route pre-fills the game code). The share button uses `navigator.share` when the browser has it, and falls back to a WhatsApp link.
 
 ## Deployment
 
