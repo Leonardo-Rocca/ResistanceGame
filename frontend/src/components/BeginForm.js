@@ -5,6 +5,7 @@ import Box from "@material-ui/core/Box/Box";
 import Typography from "@material-ui/core/Typography/Typography";
 import TapAndPlayIcon from "@material-ui/icons/TapAndPlay";
 import Players from "./Players";
+import ShareGame from "./ShareGame";
 import {Route} from "./Game";
 
 export default function ({player, game, start,players,getGame,getCharacterInfo}) {
@@ -17,7 +18,8 @@ export default function ({player, game, start,players,getGame,getCharacterInfo})
         Codigo de Partida: {game}
         <br/>
 
-        <br/>
+        <ShareGame game={game}/>
+
         <Typography variant="subtitle2">
             Espere a que todos los jugadores se hayan unido a la partida y haga click en comenzar
         </Typography>

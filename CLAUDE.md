@@ -48,6 +48,7 @@ Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match i
 - `GameClient.js` uses relative URLs (`host = ""`), since the frontend is always served from the same origin as the API.- `components/Game.js` keeps `{player, game, token, ...}` in React state mirrored to `localStorage` (`APP_STATE`), and passes the token to `GameClient(playerName, token)`. API errors come back as `r.error`; create, join, start and character calls show an `alert` on error, while polling ignores errors.
 - `src/model/constants.js` holds the role names, the Spanish role descriptions, the good/evil classification, and role → image mappings. Keep it in sync with the `Character` constants in `GamesRepository.go`.
 - The UI tree is `App.js` → `MainPanel.tsx` → `components/Game.js`, which handles the create/join/start flow.
+- After creating a game, the admin's waiting screen (`BeginForm.js`) shows `ShareGame.js`, which builds an invite link to `/join/:id` (the route pre-fills the game code). The share button uses `navigator.share` when the browser has it, and falls back to a WhatsApp link.
 
 ## Deployment
 
