@@ -56,6 +56,31 @@ func main() {
 		c.HTML(http.StatusOK, "index.html", nil)
 	})
 
+	registerAPI(router, repo)
+
+	// Archivos sueltos del build (favicon, manifest, service worker, etc.).
+	// Cualquier otra ruta GET devuelve index.html para que React Router la
+	// resuelva al recargar la página.
+	router.NoRoute(func(c *gin.Context) {
+		if c.Request.Method != http.MethodGet || strings.HasPrefix(c.Request.URL.Path, "/static/") {
+			fail(c, http.StatusNotFound, "not found")
+			return
+		}
+		file := filepath.Join(BUILD_DIR, filepath.Clean("/"+c.Request.URL.Path))
+		if info, err := os.Stat(file); err == nil && !info.IsDir() {
+			c.File(file)
+			return
+		}
+		c.HTML(http.StatusOK, "index.html", nil)
+	})
+
+	if err := router.Run(":" + port); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// registerAPI registra las rutas de la API (todo menos el frontend).
+func registerAPI(router *gin.Engine, repo *GamesRepository) {
 	router.POST("/game/players/:name", func(c *gin.Context) {
 		// Body opcional: {"roles": ["MERLIN", "ASSASSIN", ...]}. Sin "roles" se
 		// usa la configuración recomendada para la cantidad de jugadores.
@@ -104,25 +129,8 @@ func main() {
 		respond(c, game, err)
 	})
 
-	// Archivos sueltos del build (favicon, manifest, service worker, etc.).
-	// Cualquier otra ruta GET devuelve index.html para que React Router la
-	// resuelva al recargar la página.
-	router.NoRoute(func(c *gin.Context) {
-		if c.Request.Method != http.MethodGet || strings.HasPrefix(c.Request.URL.Path, "/static/") {
-			fail(c, http.StatusNotFound, "not found")
-			return
-		}
-		file := filepath.Join(BUILD_DIR, filepath.Clean("/"+c.Request.URL.Path))
-		if info, err := os.Stat(file); err == nil && !info.IsDir() {
-			c.File(file)
-			return
-		}
-		c.HTML(http.StatusOK, "index.html", nil)
-	})
-
-	if err := router.Run(":" + port); err != nil {
-		log.Fatal(err)
-	}
+	// Stream SSE con el estado de la partida (ver events.go).
+	router.GET("/games/:id/events", gameEvents(repo))
 }
 
 func respond(c *gin.Context, data interface{}, err error) {

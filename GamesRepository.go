@@ -91,6 +91,8 @@ type GamesRepository struct {
 	// nunca se reutilice: un link viejo no debe llevar a una partida nueva.
 	usedCodes    map[string]struct{}
 	nextPlayerID int
+	// subscribers son los streams SSE abiertos por partida (ver events.go).
+	subscribers map[string]map[chan GameView]struct{}
 }
 
 // Alfabeto de los códigos de partida: mayúsculas y dígitos sin los que se
@@ -118,6 +120,7 @@ func newGamesRepository() *GamesRepository {
 		games:        make(map[string]*Game),
 		usedCodes:    make(map[string]struct{}),
 		nextPlayerID: 1,
+		subscribers:  make(map[string]map[chan GameView]struct{}),
 	}
 }
 
@@ -205,7 +208,9 @@ func (repo *GamesRepository) AddPlayer(gameID string, playerName string) (JoinRe
 		return JoinResult{}, ErrTooManyPlayers
 	}
 	game.Players = append(game.Players, repo.newPlayer(playerName))
-	return JoinResult{GameView: game.view(), Token: game.issueToken(playerName)}, nil
+	token := game.issueToken(playerName)
+	repo.publish(game)
+	return JoinResult{GameView: game.view(), Token: token}, nil
 }
 
 // StartGame reparte los personajes y devuelve el del admin. Solo el admin
@@ -228,6 +233,7 @@ func (repo *GamesRepository) StartGame(gameID string, token string) (CharacterIn
 			return CharacterInfo{}, err
 		}
 		game.assignCharacters(roles)
+		repo.publish(game)
 	}
 	return game.characterOf(game.Admin.Name)
 }
@@ -257,6 +263,7 @@ func (repo *GamesRepository) RemoveInactive(cutoff time.Time) int {
 	for id, game := range repo.games {
 		if game.lastActivity.Before(cutoff) {
 			delete(repo.games, id)
+			repo.closeSubscribers(id)
 			removed++
 		}
 	}
@@ -264,8 +271,8 @@ func (repo *GamesRepository) RemoveInactive(cutoff time.Time) int {
 }
 
 // StartCleanup borra periódicamente las partidas que llevan más de ttl sin
-// actividad. Cualquier request sobre una partida (incluido el polling del
-// frontend) cuenta como actividad.
+// actividad. Cualquier request sobre una partida cuenta como actividad,
+// incluidos el polling del frontend y el heartbeat de los streams SSE.
 func (repo *GamesRepository) StartCleanup(every, ttl time.Duration) {
 	go func() {
 		for range time.Tick(every) {
