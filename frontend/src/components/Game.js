@@ -13,8 +13,15 @@ import {createBrowserHistory} from "history";
 
 export const APP_STATE = 'APP_STATE';
 
+const joinErrors = {
+    "game not found": "No existe una partida con ese código.",
+    "player name already taken": "Ya hay un jugador con ese nombre en la partida.",
+    "too many players": "La partida ya está completa.",
+    "game already started": "La partida ya empezó.",
+};
+
 export function Game() {
-    const [state, setStateStored] = React.useState({player: '', game: '',characterInfo:{},players:[]});
+    const [state, setStateStored] = React.useState({player: '', game: '', token: '', characterInfo:{},players:[]});
 
     const setState = (smth)=>{
      setStateStored(smth);
@@ -27,16 +34,26 @@ export function Game() {
 
     let createGame = (name,config) =>{
         console.log(config)
-        GameClient(name).createGame(config).then(resp => resp.json()).then(r => {console.log(r);setState({player: name, game: r.data})});
+        GameClient(name).createGame(config).then(resp => resp.json()).then(r => {
+            if (r.error) return alert("No se pudo crear la partida: " + r.error);
+            setState({player: name, game: r.data.ID, token: r.data.Token});
+        });
     }
 
+    // Un 403 ("invalid player token") significa que este navegador no tiene el
+    // token del jugador, por ejemplo por un estado guardado de antes.
+    const characterError = (r) =>
+        alert(r.error === "invalid player token"
+            ? "No se pudo verificar tu jugador. Volvé a unirte a la partida."
+            : "No se pudo obtener tu personaje: " + r.error);
+
     let startGame = () =>
-        GameClient(state.player).startGame(state.game).then(resp => resp.json()).then(r => setState({...state,
-            player: state.player, game: state.game,characterInfo:r.data }));
+        GameClient(state.player, state.token).startGame(state.game).then(resp => resp.json()).then(r =>
+            r.error ? characterError(r) : setState({...state, characterInfo: r.data}));
 
     let getCharacterInfo = () =>
-        GameClient(state.player).getCharacterInfo(state.game).then(resp => resp.json()).then(r =>
-            setState({...state, characterInfo: r.data}     ));
+        GameClient(state.player, state.token).getCharacterInfo(state.game).then(resp => resp.json()).then(r =>
+            r.error ? characterError(r) : setState({...state, characterInfo: r.data}));
 
     let getGame = () =>{
         if(state.player && state.game){
@@ -49,7 +66,10 @@ export function Game() {
 
 
     let joinGame = (player,game)=>  GameClient(player).joinGame(game).then(resp => resp.json())
-        .then(r => {console.log(r);let all=r.data.Players;all.push(r.data.Admin); setState({player: player, game: game,players:r.data.Players})});
+        .then(r => {
+            if (r.error) return alert(joinErrors[r.error] || "No se pudo unir a la partida: " + r.error);
+            setState({player: player, game: game, token: r.data.Token, players: [...r.data.Players, r.data.Admin]});
+        });
 
 
     const customHistory = createBrowserHistory();

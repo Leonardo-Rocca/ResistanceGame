@@ -29,22 +29,23 @@ Go tests: `go test -race ./...` (single test: `go test -run TestRemoveInactive .
 **Backend (`main.go`, `GamesRepository.go`, both `package main`):**
 - All state is in memory, on purpose: games are played live, and losing an idle game is acceptable. `GamesRepository` is a singleton holding a `map[int]*Game` behind a `sync.Mutex`. Run exactly one instance.
 - Every read or write goes through a repository method that takes the lock and calls `touch()`, which updates `lastActivity`. `StartCleanup` (started in `main.go`) deletes games with no requests for `GAME_TTL` (2h); the frontend's 3s polling keeps open games alive.
-- Roles are secret. Game responses use `GameView` (players + a `Started` flag) and never include `Characters`; a player's role is only returned by the `/character` route. Don't add endpoints that expose `Game.Characters`. The `/character` route still trusts the player name in the URL (there's no per-player token).
+- Roles are secret. Game responses use `GameView` (players + a `Started` flag) and never include `Characters`; a player's role is only returned by the `/character` route. Don't add endpoints that expose `Game.Characters`. Player names are unique within a game.
+- Each player gets a secret token when they create or join a game (`JoinResult.Token`). Tokens live in the unexported `Game.tokens` map, so they never appear in JSON. The client sends the token in the `X-Player-Token` header. `/character` requires the token of the player named in the URL, and `/startGame` requires the admin's token; a wrong or missing token returns 403.
 - Errors are sentinel values (`ErrGameNotFound`, `ErrPlayerNotFound`, `ErrTooManyPlayers`, `ErrGameAlreadyStarted`) that `respond()` in `main.go` maps to 404/409. Error responses look like `{"status": <code>, "error": "..."}`; successes look like `{"status": 200, "data": ...}`.
 - `assignCharacters()` shuffles the players (including the admin) and assigns roles by position from a fixed list: `SERVANT, MINION, MERLIN, ASSASSIN, SERVANT, PERCIVAL, MORGANA, SERVANT, OBERON, MORDRED`. Each `CharacterInfo.Info` map is that role's hidden knowledge: evil players see each other (except Oberon), Merlin sees the evil players except Mordred, and Percival sees Merlin and Morgana, both labeled as `MERLIN`. The game supports at most 10 players (`MaxPlayers`), and players can't join once it has started. Calling `StartGame` again returns the existing assignment.
 - Players are identified by name, not ID. Game IDs start at 2.
 
 **API routes** (the frontend calls these through `frontend/src/model/GameClient.js`):
-- `POST /game/players/:name`: create a game with `:name` as admin; returns the game ID
-- `POST /Games/:id/players/:name`: join a game
-- `POST /startGame/:id`: assign roles
-- `GET /game/:id/players/:name/character`: get a player's role and hidden info
+- `POST /game/players/:name`: create a game with `:name` as admin; returns the game view plus the admin's `Token`
+- `POST /Games/:id/players/:name`: join a game; returns the game view plus the player's `Token`
+- `POST /startGame/:id`: assign roles (admin token required)
+- `GET /game/:id/players/:name/character`: get a player's role and hidden info (that player's token required)
 - `GET /games/:id/players/:name`: get the game state
 
 Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match it exactly.
 
 **Frontend:**
-- `GameClient.js` uses relative URLs (`host = ""`), since the frontend is always served from the same origin as the API.- The frontend doesn't check HTTP status codes; it reads `r.data` directly.
+- `GameClient.js` uses relative URLs (`host = ""`), since the frontend is always served from the same origin as the API.- `components/Game.js` keeps `{player, game, token, ...}` in React state mirrored to `localStorage` (`APP_STATE`), and passes the token to `GameClient(playerName, token)`. API errors come back as `r.error`; create, join, start and character calls show an `alert` on error, while polling ignores errors.
 - `src/model/constants.js` holds the role names, the Spanish role descriptions, the good/evil classification, and role → image mappings. Keep it in sync with the `Character` constants in `GamesRepository.go`.
 - The UI tree is `App.js` → `MainPanel.tsx` → `components/Game.js`, which handles the create/join/start flow.
 

@@ -1,6 +1,9 @@
 package main
 
 import (
+	crand "crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"log"
 	"math/rand"
@@ -14,6 +17,9 @@ type Game struct {
 	Players      []Player
 	Characters   []CharacterInfo
 	lastActivity time.Time
+	// tokens guarda el token secreto de cada jugador (nombre → token). Nunca
+	// se serializa: el jugador lo recibe solo al crear o unirse a la partida.
+	tokens map[string]string
 }
 
 // GameView es lo que ve un jugador de la partida. No incluye los personajes:
@@ -23,6 +29,14 @@ type GameView struct {
 	Admin   Player
 	Players []Player
 	Started bool
+}
+
+// JoinResult es lo que recibe quien crea o se une a una partida: el estado
+// público de la partida más su token secreto. GameView va embebido, así que
+// en el JSON sus campos quedan al mismo nivel que Token.
+type JoinResult struct {
+	GameView
+	Token string
 }
 
 type Player struct {
@@ -63,6 +77,8 @@ var (
 	ErrPlayerNotFound     = errors.New("player not found")
 	ErrTooManyPlayers     = errors.New("too many players")
 	ErrGameAlreadyStarted = errors.New("game already started")
+	ErrNameTaken          = errors.New("player name already taken")
+	ErrInvalidToken       = errors.New("invalid player token")
 )
 
 // GamesRepository guarda las partidas en memoria. Todas las operaciones
@@ -98,47 +114,56 @@ func (repo *GamesRepository) GetGame(gameID int) (GameView, error) {
 	return game.view(), nil
 }
 
-func (repo *GamesRepository) CreateGame(adminName string) int {
+func (repo *GamesRepository) CreateGame(adminName string) JoinResult {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
 	repo.nextGameID++
-	repo.games[repo.nextGameID] = &Game{
+	game := &Game{
 		ID:           repo.nextGameID,
 		Admin:        repo.newPlayer(adminName),
 		Players:      make([]Player, 0),
 		lastActivity: time.Now(),
+		tokens:       make(map[string]string),
 	}
-	return repo.nextGameID
+	repo.games[game.ID] = game
+	return JoinResult{GameView: game.view(), Token: game.issueToken(adminName)}
 }
 
-func (repo *GamesRepository) AddPlayer(gameID int, playerName string) (GameView, error) {
+func (repo *GamesRepository) AddPlayer(gameID int, playerName string) (JoinResult, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
 	game, err := repo.touch(gameID)
 	if err != nil {
-		return GameView{}, err
+		return JoinResult{}, err
 	}
 	if len(game.Characters) > 0 {
-		return GameView{}, ErrGameAlreadyStarted
+		return JoinResult{}, ErrGameAlreadyStarted
+	}
+	if _, taken := game.tokens[playerName]; taken {
+		return JoinResult{}, ErrNameTaken
 	}
 	if len(game.Players)+1 >= MaxPlayers { // +1 por el admin
-		return GameView{}, ErrTooManyPlayers
+		return JoinResult{}, ErrTooManyPlayers
 	}
 	game.Players = append(game.Players, repo.newPlayer(playerName))
-	return game.view(), nil
+	return JoinResult{GameView: game.view(), Token: game.issueToken(playerName)}, nil
 }
 
-// StartGame reparte los personajes y devuelve el del admin. Si la partida ya
-// había empezado, devuelve el personaje ya asignado sin volver a repartir.
-func (repo *GamesRepository) StartGame(gameID int) (CharacterInfo, error) {
+// StartGame reparte los personajes y devuelve el del admin. Solo el admin
+// (con su token) puede empezar la partida. Si ya había empezado, devuelve el
+// personaje ya asignado sin volver a repartir.
+func (repo *GamesRepository) StartGame(gameID int, token string) (CharacterInfo, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
 	game, err := repo.touch(gameID)
 	if err != nil {
 		return CharacterInfo{}, err
+	}
+	if !game.validToken(game.Admin.Name, token) {
+		return CharacterInfo{}, ErrInvalidToken
 	}
 	if len(game.Characters) == 0 {
 		game.assignCharacters()
@@ -146,13 +171,17 @@ func (repo *GamesRepository) StartGame(gameID int) (CharacterInfo, error) {
 	return game.characterOf(game.Admin.Name)
 }
 
-func (repo *GamesRepository) GetCharacter(gameID int, playerName string) (CharacterInfo, error) {
+// GetCharacter devuelve el personaje de un jugador solo si el token es el suyo.
+func (repo *GamesRepository) GetCharacter(gameID int, playerName, token string) (CharacterInfo, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
 	game, err := repo.touch(gameID)
 	if err != nil {
 		return CharacterInfo{}, err
+	}
+	if !game.validToken(playerName, token) {
+		return CharacterInfo{}, ErrInvalidToken
 	}
 	return game.characterOf(playerName)
 }
@@ -200,6 +229,21 @@ func (repo *GamesRepository) touch(gameID int) (*Game, error) {
 func (repo *GamesRepository) newPlayer(playerName string) Player {
 	repo.nextPlayerID++
 	return Player{ID: repo.nextPlayerID, Name: playerName}
+}
+
+func (game *Game) issueToken(playerName string) string {
+	b := make([]byte, 16)
+	if _, err := crand.Read(b); err != nil {
+		panic(err) // crypto/rand no falla en las plataformas soportadas
+	}
+	token := hex.EncodeToString(b)
+	game.tokens[playerName] = token
+	return token
+}
+
+func (game *Game) validToken(playerName, token string) bool {
+	expected, ok := game.tokens[playerName]
+	return ok && token != "" && subtle.ConstantTimeCompare([]byte(expected), []byte(token)) == 1
 }
 
 // view copia los datos públicos de la partida para poder serializarlos fuera

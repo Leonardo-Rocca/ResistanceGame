@@ -18,6 +18,9 @@ const (
 	DEFAULT_PORT = "5000"
 	BUILD_DIR    = "frontend/build"
 
+	// Header con el token secreto del jugador (ver JoinResult).
+	TOKEN_HEADER = "X-Player-Token"
+
 	// Una partida sin ningún request durante GAME_TTL se borra.
 	GAME_TTL      = 2 * time.Hour
 	CLEANUP_EVERY = 10 * time.Minute
@@ -72,7 +75,7 @@ func main() {
 		if !valid {
 			return
 		}
-		character, err := repo.StartGame(id)
+		character, err := repo.StartGame(id, c.GetHeader(TOKEN_HEADER))
 		respond(c, character, err)
 	})
 
@@ -81,7 +84,7 @@ func main() {
 		if !valid {
 			return
 		}
-		character, err := repo.GetCharacter(id, c.Param("name"))
+		character, err := repo.GetCharacter(id, c.Param("name"), c.GetHeader(TOKEN_HEADER))
 		respond(c, character, err)
 	})
 
@@ -130,7 +133,9 @@ func respond(c *gin.Context, data interface{}, err error) {
 		ok(c, data)
 	case errors.Is(err, ErrGameNotFound), errors.Is(err, ErrPlayerNotFound):
 		fail(c, http.StatusNotFound, err.Error())
-	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted):
+	case errors.Is(err, ErrInvalidToken):
+		fail(c, http.StatusForbidden, err.Error())
+	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted), errors.Is(err, ErrNameTaken):
 		fail(c, http.StatusConflict, err.Error())
 	default:
 		fail(c, http.StatusInternalServerError, err.Error())

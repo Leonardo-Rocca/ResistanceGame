@@ -1,17 +1,12 @@
-let headers: {
-    'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
-};
-
 type Methods = 'DELETE' | 'POST' | 'GET' | 'PUT' | 'OPTIONS'
 
-export const myFetch = (fetchUrl:string , method: Methods, body?: any) => {
-    const props: { method: Methods, credentials?: "include", headers: any, body?: any } = {
-        method: method,
-        headers: headers
-    };
+export const myFetch = (fetchUrl: string, method: Methods, body?: any, token?: string) => {
+    const headers: Record<string, string> = {'Content-Type': 'application/json'};
+    if (token)
+        headers['X-Player-Token'] = token;
 
+    const props: RequestInit = {method, headers};
     if (body)
         props.body = JSON.stringify(body);
-    return fetch(fetchUrl,props);
+    return fetch(fetchUrl, props);
 };
