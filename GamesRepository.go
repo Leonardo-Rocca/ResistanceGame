@@ -22,6 +22,9 @@ type Game struct {
 	// tokens guarda el token secreto de cada jugador (nombre → token). Nunca
 	// se serializa: el jugador lo recibe solo al crear o unirse a la partida.
 	tokens map[string]string
+	// roles son los roles especiales que eligió el admin (nil = configuración
+	// recomendada). Ver BuildRoleList.
+	roles []Character
 }
 
 // GameView es lo que ve un jugador de la partida. No incluye los personajes:
@@ -62,11 +65,6 @@ const (
 
 	EVIL Character = "EVIL" // identificador de malos
 )
-
-// Orden en que se reparten los personajes según la cantidad de jugadores.
-var characterOrder = [...]Character{SERVANT, MINION, MERLIN, ASSASSIN, SERVANT, PERCIVAL, MORGANA, SERVANT, OBERON, MORDRED}
-
-const MaxPlayers = len(characterOrder)
 
 type CharacterInfo struct {
 	Character Character
@@ -173,7 +171,7 @@ func (repo *GamesRepository) GetGame(gameID string) (GameView, error) {
 	return game.view(), nil
 }
 
-func (repo *GamesRepository) CreateGame(adminName string) JoinResult {
+func (repo *GamesRepository) CreateGame(adminName string, roles []Character) JoinResult {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -183,6 +181,7 @@ func (repo *GamesRepository) CreateGame(adminName string) JoinResult {
 		Players:      make([]Player, 0),
 		lastActivity: time.Now(),
 		tokens:       make(map[string]string),
+		roles:        roles,
 	}
 	repo.games[game.ID] = game
 	return JoinResult{GameView: game.view(), Token: game.issueToken(adminName)}
@@ -224,7 +223,11 @@ func (repo *GamesRepository) StartGame(gameID string, token string) (CharacterIn
 		return CharacterInfo{}, ErrInvalidToken
 	}
 	if len(game.Characters) == 0 {
-		game.assignCharacters()
+		roles, err := BuildRoleList(len(game.Players)+1, game.roles)
+		if err != nil {
+			return CharacterInfo{}, err
+		}
+		game.assignCharacters(roles)
 	}
 	return game.characterOf(game.Admin.Name)
 }
@@ -323,7 +326,9 @@ func (game *Game) view() GameView {
 // "MORGANA" // >:( simula ser merlin
 // "OBERON" // >:( LOS DEMAS no saben quien es
 // "MORDRED" // >:( MERLIN NO SABE QUIEN ES
-func (game *Game) assignCharacters() {
+// assignCharacters reparte roles (uno por jugador) en orden aleatorio y arma
+// la información que conoce cada personaje.
+func (game *Game) assignCharacters(roles []Character) {
 	allPlayers := make([]Player, 0, len(game.Players)+1)
 	allPlayers = append(allPlayers, game.Players...)
 	allPlayers = append(allPlayers, game.Admin)
@@ -335,7 +340,7 @@ func (game *Game) assignCharacters() {
 	rand.Shuffle(len(allPlayers), func(i, j int) { allPlayers[i], allPlayers[j] = allPlayers[j], allPlayers[i] })
 
 	for i, player := range allPlayers {
-		character := characterOrder[i]
+		character := roles[i]
 		info := make(map[string]Character)
 
 		if character == MINION || character == ASSASSIN || character == MORGANA || character == MORDRED {

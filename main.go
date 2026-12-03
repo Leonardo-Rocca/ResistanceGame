@@ -57,7 +57,27 @@ func main() {
 	})
 
 	router.POST("/game/players/:name", func(c *gin.Context) {
-		ok(c, repo.CreateGame(c.Param("name")))
+		// Body opcional: {"roles": ["MERLIN", "ASSASSIN", ...]}. Sin "roles" se
+		// usa la configuración recomendada para la cantidad de jugadores.
+		var body struct {
+			Roles *[]string `json:"roles"`
+		}
+		if c.Request.ContentLength != 0 {
+			if err := c.ShouldBindJSON(&body); err != nil {
+				fail(c, http.StatusBadRequest, "invalid body")
+				return
+			}
+		}
+		var roles []Character
+		if body.Roles != nil {
+			parsed, err := ParseRoles(*body.Roles)
+			if err != nil {
+				fail(c, http.StatusBadRequest, err.Error())
+				return
+			}
+			roles = parsed
+		}
+		ok(c, repo.CreateGame(c.Param("name"), roles))
 	})
 
 	router.POST("/Games/:id/players/:name", func(c *gin.Context) {
@@ -106,14 +126,18 @@ func main() {
 }
 
 func respond(c *gin.Context, data interface{}, err error) {
+	var setupErr *SetupError
 	switch {
 	case err == nil:
 		ok(c, data)
+	case errors.As(err, &setupErr):
+		c.JSON(http.StatusConflict, gin.H{"status": http.StatusConflict, "error": "invalid role setup", "setup": setupErr})
 	case errors.Is(err, ErrGameNotFound), errors.Is(err, ErrPlayerNotFound):
 		fail(c, http.StatusNotFound, err.Error())
 	case errors.Is(err, ErrInvalidToken):
 		fail(c, http.StatusForbidden, err.Error())
-	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted), errors.Is(err, ErrNameTaken):
+	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted), errors.Is(err, ErrNameTaken),
+		errors.Is(err, ErrNotEnoughPlayers):
 		fail(c, http.StatusConflict, err.Error())
 	default:
 		fail(c, http.StatusInternalServerError, err.Error())
