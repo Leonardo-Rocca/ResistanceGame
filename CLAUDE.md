@@ -58,4 +58,6 @@ Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match i
 
 ## Deployment
 
-Deploy with the multi-stage `Dockerfile` (Node 16 builds the frontend, Go 1.22 builds a static binary, and the final image is Alpine). The server reads `$PORT`, which defaults to 8080 in the image.
+Production runs on Render (https://resistancegame.onrender.com) as a Docker web service. Deploys are triggered by `.github/workflows/deploy.yml`: on every push to `master` it runs the Go tests, and if they pass it POSTs the `RENDER_DEPLOY_HOOK` repo secret. Render's own auto-deploy doesn't fire because the Render GitHub App isn't installed on the repo. If it gets installed, turn Render's Auto-Deploy off to avoid double deploys.
+
+The image is built from the multi-stage `Dockerfile` (Node 16 builds the frontend, Go 1.22 builds a static binary, and the final image is Alpine). The server reads `$PORT`, which defaults to 8080 in the image.

@@ -1,0 +1,38 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [master]
+  # Permite lanzar un deploy a mano desde la pestaña Actions.
+  workflow_dispatch:
+
+# Si llegan dos pushes seguidos, se cancela el deploy viejo y queda el último.
+concurrency:
+  group: deploy-master
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Go tests
+        run: go test -race -mod=vendor ./...
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Render deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::error::Falta el secret RENDER_DEPLOY_HOOK"
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null -X POST "$RENDER_DEPLOY_HOOK"
+          echo "Deploy pedido a Render para ${GITHUB_SHA::7}"
