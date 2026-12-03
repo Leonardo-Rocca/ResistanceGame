@@ -25,7 +25,7 @@ export default function ({player, game, start, players, getGame, getCharacterInf
             Espere a que todos los jugadores se hayan unido a la partida y haga click en comenzar
         </Typography>
 
-        <Players players={players} getGame={getGame} />
+        <Players game={game} players={players} getGame={getGame} />
 
         <Button variant="contained" color="primary" onClick={begin}>
             <TapAndPlayIcon />

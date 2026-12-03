@@ -102,7 +102,7 @@ export function Game() {
                         <NewGameForm  {...props} onCreate={createGame}/>
                     }/>
                     <Route exact path="/waiting" render={props =>
-                        <Players players={state.players} getGame={getGame} getCharacterInfo={getCharacterInfo} withStartButton/> }/>
+                        <Players game={state.game} players={state.players} getGame={getGame} getCharacterInfo={getCharacterInfo} withStartButton/> }/>
 
                     <Route exact path="/join" render={props =>
                         <JoinForm {...props} join={joinGame} />
