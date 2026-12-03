@@ -25,6 +25,9 @@ import WhatshotIcon from '@material-ui/icons/Whatshot';
 import CloseIcon from '@material-ui/icons/Close';
 import HomeIcon from '@material-ui/icons/Home';
 import {Link} from "react-router-dom";
+import Button from "@material-ui/core/Button/Button";
+import MenuBookIcon from '@material-ui/icons/LibraryBooks';
+import RulesDialog from "./Rules";
 
 const useStyles = makeStyles(theme => ({
     root: {
@@ -44,15 +47,16 @@ const useStyles = makeStyles(theme => ({
 
 export default withTheme(Nav)
 
-export const CharactersInfo =()=> <><Typography gutterBottom variant="h5" component="h2">
+export const CharactersInfo =()=> {
+    const [rulesOpen, setRulesOpen] = React.useState(false);
+    return <><Typography gutterBottom variant="h5" component="h2">
     Reglas
 </Typography>
 
-    <Typography color="textSecondary">
-        Podes encontrar el reglamento completo en:
-        <a href="https://www.jugonesweb.com/juego-de-mesa/the-resistance-avalon/" target="_blank"> Ver
-            Reglas</a>
-    </Typography>
+    <Button variant="outlined" color="secondary" onClick={() => setRulesOpen(true)}>
+        <MenuBookIcon/>&nbsp;Ver reglas
+    </Button>
+    <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)}/>
     <br/>
     <Typography variant="body2" color="textSecondary" component="p">
         La Resistencia: Avalon es un juego de roll donde los jugadore se dividen en los fieles a Arturo
@@ -74,6 +78,7 @@ export const CharactersInfo =()=> <><Typography gutterBottom variant="h5" compon
             })
         }
     </List></>;
+};
 
 export function GameInfo(open, classes, handleClose) {
 

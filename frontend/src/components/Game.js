@@ -42,14 +42,29 @@ export function Game() {
 
     // Un 403 ("invalid player token") significa que este navegador no tiene el
     // token del jugador, por ejemplo por un estado guardado de antes.
-    const characterError = (r) =>
-        alert(r.error === "invalid player token"
-            ? "No se pudo verificar tu jugador. Volvé a unirte a la partida."
-            : "No se pudo obtener tu personaje: " + r.error);
+    const characterError = (r) => {
+        const s = r.setup;
+        const messages = {
+            "invalid player token": "No se pudo verificar tu jugador. Volvé a unirte a la partida.",
+            "not enough players": "Se necesitan al menos 5 jugadores para empezar.",
+            "too many players": "Hay más de 10 jugadores.",
+            "invalid role setup": s && `Con ${s.Players} jugadores hay ${s.GoodSlots} buenos y ${s.EvilSlots} malos, `
+                + `pero se eligieron ${s.GoodRoles} roles buenos y ${s.EvilRoles} roles malos. `
+                + "Esperá a que se unan más jugadores o creá la partida con menos roles especiales.",
+        };
+        alert(messages[r.error] || "No se pudo obtener tu personaje: " + r.error);
+    };
 
+    // Devuelve true si la partida empezó, para que la pantalla avance solo en ese caso.
     let startGame = () =>
-        GameClient(state.player, state.token).startGame(state.game).then(resp => resp.json()).then(r =>
-            r.error ? characterError(r) : setState({...state, characterInfo: r.data}));
+        GameClient(state.player, state.token).startGame(state.game).then(resp => resp.json()).then(r => {
+            if (r.error) {
+                characterError(r);
+                return false;
+            }
+            setState({...state, characterInfo: r.data});
+            return true;
+        });
 
     let getCharacterInfo = () =>
         GameClient(state.player, state.token).getCharacterInfo(state.game).then(resp => resp.json()).then(r =>
