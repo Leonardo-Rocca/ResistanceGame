@@ -9,9 +9,6 @@ github.com/gin-gonic/gin/internal/json
 github.com/gin-gonic/gin/render
 # github.com/golang/protobuf v1.3.1
 github.com/golang/protobuf/proto
-# github.com/heroku/x v0.0.0-20171004170240-705849e307dd
-github.com/heroku/x/hmetrics
-github.com/heroku/x/hmetrics/onload
 # github.com/json-iterator/go v1.1.6
 github.com/json-iterator/go
 # github.com/mattn/go-isatty v0.0.7

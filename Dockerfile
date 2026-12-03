@@ -1,21 +1,27 @@
-FROM heroku/heroku:18-build as build
+# 1) Frontend: react-scripts 3 necesita Node <= 16 (webpack 4).
+FROM node:16-alpine AS frontend
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
 
-COPY . /app
+# 2) Backend: binario estático usando las dependencias de vendor/.
+FROM golang:1.22-alpine AS backend
 WORKDIR /app
+COPY go.mod go.sum ./
+COPY vendor/ vendor/
+COPY *.go ./
+RUN CGO_ENABLED=0 go build -mod=vendor -trimpath -ldflags="-s -w" -o /app/server .
 
-# Setup buildpack
-RUN mkdir -p /tmp/buildpack/heroku/go /tmp/build_cache /tmp/env
-RUN curl https://codon-buildpacks.s3.amazonaws.com/buildpacks/heroku/go.tgz | tar xz -C /tmp/buildpack/heroku/go
-
-#Execute Buildpack
-RUN STACK=heroku-18 /tmp/buildpack/heroku/go/bin/compile /app /tmp/build_cache /tmp/env
-
-# Prepare final, minimal image
-FROM heroku/heroku:18
-
-COPY --from=build /app /app
-ENV HOME /app
+# 3) Imagen final: binario + build del frontend.
+FROM alpine:3.20
+RUN adduser -D app
 WORKDIR /app
-RUN useradd -m heroku
-USER heroku
-CMD /app/bin/go-getting-started
+COPY --from=backend /app/server ./server
+COPY --from=frontend /app/frontend/build ./frontend/build
+USER app
+# El hosting define $PORT; 8080 es el valor por defecto si no lo hace.
+ENV PORT=8080 GIN_MODE=release
+EXPOSE 8080
+CMD ["./server"]

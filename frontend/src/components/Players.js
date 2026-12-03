@@ -18,7 +18,7 @@ export default function PlayerListContainer(props) {
             let all = r.data.Players;
             all.push(r.data.Admin);
             setPlayers(all);
-            setStarted(r.data.Characters)
+            setStarted(r.data.Started)
 
         })
     };

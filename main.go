@@ -1,132 +1,146 @@
 package main
 
 import (
-	"fmt"
-	"github.com/gin-contrib/cors"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	_ "github.com/heroku/x/hmetrics/onload"
 )
 
 const (
-	STATIC_DIR = "/static/"
-	PORT       = "5000"
-)
+	DEFAULT_PORT = "5000"
+	BUILD_DIR    = "frontend/build"
 
+	// Una partida sin ningún request durante GAME_TTL se borra.
+	GAME_TTL      = 2 * time.Hour
+	CLEANUP_EVERY = 10 * time.Minute
+)
 
 func main() {
 	port := os.Getenv("PORT")
 
 	router := gin.New()
+	router.Use(gin.Logger(), gin.Recovery())
 
 	if port == "" {
-		//DEV
-		port = PORT
-		log.Print("$PORT must be set")
+		// DEV: el dev server de React (puerto 3006) usa el proxy de CRA,
+		// pero dejamos CORS abierto por si se llama a la API directamente.
+		port = DEFAULT_PORT
+		log.Print("$PORT not set, using " + DEFAULT_PORT)
 
-		//router.Use(cors.Default())
 		router.Use(cors.New(cors.Config{
 			AllowOrigins:     []string{"*"},
 			AllowMethods:     []string{"PUT", "PATCH", "GET", "POST", "DELETE"},
 			AllowHeaders:     []string{"*"},
 			AllowCredentials: false,
-
-			MaxAge: 12 * time.Hour,
+			MaxAge:           12 * time.Hour,
 		}))
-	//	router.OPTIONS("/:sm", preflight)
-
 	}
 
 	repo := GetGamesRepository()
+	repo.StartCleanup(CLEANUP_EVERY, GAME_TTL)
 
-	router.Use(gin.Logger())
-
-	router.LoadHTMLGlob("frontend/build/*.html")
-	router.Static("/static", "frontend/build/static")
+	router.LoadHTMLGlob(BUILD_DIR + "/*.html")
+	router.Static("/static", BUILD_DIR+"/static")
 
 	router.GET("/", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "index.html", nil)
 	})
-	router.GET("/home", func(c *gin.Context) {
-		c.HTML(http.StatusOK, "home.tmpl.html", nil)
-	})
-	router.GET("/Games", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": repo.GetAllGames()})
 
+	router.POST("/game/players/:name", func(c *gin.Context) {
+		ok(c, repo.CreateGame(c.Param("name")))
 	})
 
-	test(repo)
-
-	router.POST("/game/players/:name", createGame(repo))
-
-	router.POST("/Games/:id/players/:name", func(context *gin.Context) {
-		id, _ := strconv.Atoi(context.Param("id"))
-		gameSelected := repo.GetGame(id)
-
-		player := createPlayer(context.Param("name"))
-		context.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": (*gameSelected).AddPlayer(player)})
-
+	router.POST("/Games/:id/players/:name", func(c *gin.Context) {
+		id, valid := gameID(c)
+		if !valid {
+			return
+		}
+		game, err := repo.AddPlayer(id, c.Param("name"))
+		respond(c, game, err)
 	})
 
-	router.POST("/startGame/:id", func(context *gin.Context) {
-		id, _ := strconv.Atoi(context.Param("id"))
-		gameSelected := repo.GetGame(id)
-
-		context.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": (*gameSelected).Start()})
-
+	router.POST("/startGame/:id", func(c *gin.Context) {
+		id, valid := gameID(c)
+		if !valid {
+			return
+		}
+		character, err := repo.StartGame(id)
+		respond(c, character, err)
 	})
 
-	router.GET("/game/:id/players/:name/character", func(context *gin.Context) {
-		id, _ := strconv.Atoi(context.Param("id"))
-		gameSelected := repo.GetGame(id)
-
-		context.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": gameSelected.getCharacter(context.Param("name"))})
+	router.GET("/game/:id/players/:name/character", func(c *gin.Context) {
+		id, valid := gameID(c)
+		if !valid {
+			return
+		}
+		character, err := repo.GetCharacter(id, c.Param("name"))
+		respond(c, character, err)
 	})
 
-	router.GET("/games/:id/players/:name", func(context *gin.Context) {
-		id, _ := strconv.Atoi(context.Param("id"))
-		context.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": repo.GetGame(id)})
+	router.GET("/games/:id/players/:name", func(c *gin.Context) {
+		id, valid := gameID(c)
+		if !valid {
+			return
+		}
+		game, err := repo.GetGame(id)
+		respond(c, game, err)
 	})
 
-	router.Run(":" + port)
-}
+	// Archivos sueltos del build (favicon, manifest, service worker, etc.).
+	// Cualquier otra ruta GET devuelve index.html para que React Router la
+	// resuelva al recargar la página.
+	router.NoRoute(func(c *gin.Context) {
+		if c.Request.Method != http.MethodGet || strings.HasPrefix(c.Request.URL.Path, "/static/") {
+			fail(c, http.StatusNotFound, "not found")
+			return
+		}
+		file := filepath.Join(BUILD_DIR, filepath.Clean("/"+c.Request.URL.Path))
+		if info, err := os.Stat(file); err == nil && !info.IsDir() {
+			c.File(file)
+			return
+		}
+		c.HTML(http.StatusOK, "index.html", nil)
+	})
 
-func createGame(repo *GamesRepository) func(context *gin.Context) {
-	return func(context *gin.Context) {
-		adminName := context.Param("name")
-		player := createPlayer(adminName)
-
-		context.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": repo.CreateGame(player)})
+	if err := router.Run(":" + port); err != nil {
+		log.Fatal(err)
 	}
 }
 
-func preflight(c *gin.Context) {
-	c.Header("Access-Control-Allow-Origin", "*")
-	c.Header("Access-Control-Allow-Headers", "access-control-allow-origin, access-control-allow-headers")
-	c.JSON(http.StatusOK, struct{}{})
+func gameID(c *gin.Context) (int, bool) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		fail(c, http.StatusBadRequest, "invalid game id")
+		return 0, false
+	}
+	return id, true
 }
 
-func test(repo *GamesRepository) {
-	player := createPlayer("jhon")
-	gid := repo.CreateGame(player)
-	game := repo.GetGame(gid)
-	//pgame := &game
-	fmt.Println((*game).AddPlayer(createPlayer("Drake")))
-	fmt.Println(*game.AddPlayer(createPlayer("Drake2")))
-	(*game).ID = 123
-	game2 := repo.GetGame(gid)
-	fmt.Println("- - - ")
-	fmt.Println(*game)
-	fmt.Println(*game2)
-	fmt.Println((*game2).AddPlayer(createPlayer("pita")))
-	//	fmt.Println(game.AddPlayer(createPlayer("matias")))
-	fmt.Println(game.Start())
-	fmt.Println(game.Characters)
-	fmt.Println(" ")
-	fmt.Println(game.getCharacter("pita"))
+func respond(c *gin.Context, data interface{}, err error) {
+	switch {
+	case err == nil:
+		ok(c, data)
+	case errors.Is(err, ErrGameNotFound), errors.Is(err, ErrPlayerNotFound):
+		fail(c, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted):
+		fail(c, http.StatusConflict, err.Error())
+	default:
+		fail(c, http.StatusInternalServerError, err.Error())
+	}
+}
+
+func ok(c *gin.Context, data interface{}) {
+	c.JSON(http.StatusOK, gin.H{"status": http.StatusOK, "data": data})
+}
+
+func fail(c *gin.Context, status int, message string) {
+	c.JSON(status, gin.H{"status": status, "error": message})
 }

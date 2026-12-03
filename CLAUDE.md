@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+A web app for assigning secret roles in the board game *The Resistance: Avalon*. It has a Go backend (Gin) in the repo root and a React frontend (Create React App, mixed JS/TSX, Material-UI v4) in `frontend/`. The UI text and code comments are in Spanish. The repo started from Heroku's `go-getting-started` template; the root `README.md` and the Go module path (`github.com/heroku/go-getting-started`) are leftovers from it.
+
+## Commands
+
+Backend (dependencies vendored in `vendor/`; after changing deps run `go mod tidy && go mod vendor`):
+- Run locally: `go run -mod=vendor .` (needs `frontend/build/`, so run `npm run build` first) (listens on `:5000` when `$PORT` is unset, which also turns on permissive CORS)
+- Build: `go build -mod=vendor .`
+- Race check: `go build -race -mod=vendor .`, then hit the API concurrently
+- Full app in Docker: `docker build -t resistance-game . && docker run -p 8080:8080 resistance-game`
+
+Frontend (`cd frontend`):
+- Dev server: `npm start` (port 3006; the `proxy` field in `package.json` forwards API calls to the Go server on :5000)
+- react-scripts 3 (webpack 4) needs Node ≤ 16 to build; newer Node needs `NODE_OPTIONS=--openssl-legacy-provider`
+- Production build: `npm run build`
+- Tests: `npm test` (Jest via react-scripts); single test: `npm test -- -t "<test name>"` or `npm test -- src/App.test.js`
+
+Go tests: `go test -race ./...` (single test: `go test -run TestRemoveInactive .`). They live in `GamesRepository_test.go`.
+
+## Architecture
+
+**Serving model:** the Go server serves `frontend/build/`: `index.html` at `/`, assets at `/static`, other root files (favicon, manifest, service worker) via `NoRoute`, and `index.html` for any other GET so React Router routes survive a reload. `frontend/build/` is gitignored; the `Dockerfile` builds it. The Google site verification lives in `frontend/public/` (the `googlecc4d4630c35fdade.html` file plus a `<meta>` tag in `index.html`). Keep both there.
+
+**Backend (`main.go`, `GamesRepository.go`, both `package main`):**
+- All state is in memory, on purpose: games are played live, and losing an idle game is acceptable. `GamesRepository` is a singleton holding a `map[int]*Game` behind a `sync.Mutex`. Run exactly one instance.
+- Every read or write goes through a repository method that takes the lock and calls `touch()`, which updates `lastActivity`. `StartCleanup` (started in `main.go`) deletes games with no requests for `GAME_TTL` (2h); the frontend's 3s polling keeps open games alive.
+- Roles are secret. Game responses use `GameView` (players + a `Started` flag) and never include `Characters`; a player's role is only returned by the `/character` route. Don't add endpoints that expose `Game.Characters`. The `/character` route still trusts the player name in the URL (there's no per-player token).
+- Errors are sentinel values (`ErrGameNotFound`, `ErrPlayerNotFound`, `ErrTooManyPlayers`, `ErrGameAlreadyStarted`) that `respond()` in `main.go` maps to 404/409. Error responses look like `{"status": <code>, "error": "..."}`; successes look like `{"status": 200, "data": ...}`.
+- `assignCharacters()` shuffles the players (including the admin) and assigns roles by position from a fixed list: `SERVANT, MINION, MERLIN, ASSASSIN, SERVANT, PERCIVAL, MORGANA, SERVANT, OBERON, MORDRED`. Each `CharacterInfo.Info` map is that role's hidden knowledge: evil players see each other (except Oberon), Merlin sees the evil players except Mordred, and Percival sees Merlin and Morgana, both labeled as `MERLIN`. The game supports at most 10 players (`MaxPlayers`), and players can't join once it has started. Calling `StartGame` again returns the existing assignment.
+- Players are identified by name, not ID. Game IDs start at 2.
+
+**API routes** (the frontend calls these through `frontend/src/model/GameClient.js`):
+- `POST /game/players/:name`: create a game with `:name` as admin; returns the game ID
+- `POST /Games/:id/players/:name`: join a game
+- `POST /startGame/:id`: assign roles
+- `GET /game/:id/players/:name/character`: get a player's role and hidden info
+- `GET /games/:id/players/:name`: get the game state
+
+Path casing differs between routes (`/Games` vs `/games` vs `/game`), so match it exactly.
+
+**Frontend:**
+- `GameClient.js` uses relative URLs (`host = ""`), since the frontend is always served from the same origin as the API.- The frontend doesn't check HTTP status codes; it reads `r.data` directly.
+- `src/model/constants.js` holds the role names, the Spanish role descriptions, the good/evil classification, and role → image mappings. Keep it in sync with the `Character` constants in `GamesRepository.go`.
+- The UI tree is `App.js` → `MainPanel.tsx` → `components/Game.js`, which handles the create/join/start flow.
+
+## Deployment
+
+Deploy with the multi-stage `Dockerfile` (Node 16 builds the frontend, Go 1.22 builds a static binary, and the final image is Alpine). The server reads `$PORT`, which defaults to 8080 in the image.
