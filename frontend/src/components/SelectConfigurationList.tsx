@@ -8,6 +8,7 @@ import ListItemAvatar from '@material-ui/core/ListItemAvatar';
 import Checkbox from '@material-ui/core/Checkbox';
 import Avatar from '@material-ui/core/Avatar';
 import {getSource, charactersForConfiguration, allDescriptions, getGoodOrEvil, GOOD_TEAM} from "../model/constants";
+import {roleName} from "../model/rules";
 import {evilColor, goodColor} from "./CharacterInfo";
 import ListItemIcon from "@material-ui/core/ListItemIcon/ListItemIcon";
 import BeenhereIcon from "@material-ui/core/SvgIcon/SvgIcon";
@@ -72,11 +73,11 @@ export default function SelectConfigurationList({selection,setSelection}:{select
             <ListItem key={character} button  style={{color:(isGood?goodColor:evilColor)}} onClick={handleClickDescription(index)}>
         <ListItemAvatar  style={{color:(isGood?goodColor:evilColor)}}>
             <Avatar
-                alt={`Avatar n°${character + 1}`}
+                alt={roleName(character)}
         src={getSource(character)}
         />
         </ListItemAvatar>
-        <ListItemText id={labelId} primary={character} />
+        <ListItemText id={labelId} primary={roleName(character)} />
         <ListItemSecondaryAction>
         <Checkbox edge="end" onChange={handleToggle(character)} checked={quantity>0} inputProps={{ 'aria-labelledby': labelId }} color="secondary" />
         </ListItemSecondaryAction>

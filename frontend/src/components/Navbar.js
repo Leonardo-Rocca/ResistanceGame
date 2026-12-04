@@ -27,6 +27,7 @@ import {Link} from "react-router-dom";
 import Button from "@material-ui/core/Button/Button";
 import MenuBookIcon from '@material-ui/icons/LibraryBooks';
 import RulesDialog from "./Rules";
+import {roleName} from "../model/rules";
 
 const useStyles = makeStyles(theme => ({
     root: {
@@ -58,8 +59,8 @@ export const CharactersInfo =()=> {
     <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)}/>
     <br/>
     <Typography variant="body2" color="textSecondary" component="p">
-        La Resistencia: Avalon es un juego de roll donde los jugadore se dividen en los fieles a Arturo
-        y los leales a Mordred, donde se realizarán misiones, que definirán el resultado de la partida.
+        Avalon es un juego de roles ocultos: los leales a Arturo intentan completar misiones mientras
+        los esbirros de Mordred, infiltrados entre ellos, intentan sabotearlas.
 
     </Typography>
     <Divider/>
@@ -71,7 +72,7 @@ export const CharactersInfo =()=> {
                     <ListItemAvatar>
                         <Avatar alt={character} src={getSource(character)}/>
                     </ListItemAvatar>
-                    <ListItemText primary={character} secondary={description}/>
+                    <ListItemText primary={roleName(character)} secondary={description}/>
                     <Divider/>
                 </ListItem>
             })
