@@ -1,136 +1,159 @@
 import React from 'react';
 import {Link} from "react-router-dom";
-import DeleteIcon from '@material-ui/icons/Delete';
-import {makeStyles} from '@material-ui/core/styles';
+import Box from "@material-ui/core/Box";
+import Button from "@material-ui/core/Button";
+import ButtonBase from "@material-ui/core/ButtonBase";
+import Typography from "@material-ui/core/Typography";
 import List from "@material-ui/core/List";
 import ListItem from "@material-ui/core/ListItem";
-import AccountCircleIcon from '@material-ui/icons/AccountCircle';
-import ListItemIcon from "@material-ui/core/ListItemIcon";
+import ListItemAvatar from "@material-ui/core/ListItemAvatar";
 import ListItemText from "@material-ui/core/ListItemText";
-import Divider from "@material-ui/core/Divider";
-import Card from "@material-ui/core/Card";
-import CardMedia from "@material-ui/core/CardMedia";
-import CardContent from "@material-ui/core/CardContent";
-import Typography from "@material-ui/core/Typography";
-import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
-import CardHeader from "@material-ui/core/CardHeader";
+import Avatar from "@material-ui/core/Avatar";
+import Dialog from "@material-ui/core/Dialog";
+import DialogTitle from "@material-ui/core/DialogTitle";
+import DialogContent from "@material-ui/core/DialogContent";
+import DialogContentText from "@material-ui/core/DialogContentText";
+import DialogActions from "@material-ui/core/DialogActions";
+import LockIcon from '@material-ui/icons/Lock';
+import VisibilityOffIcon from '@material-ui/icons/VisibilityOff';
 import BeenhereIcon from '@material-ui/icons/Beenhere';
 import WhatshotIcon from '@material-ui/icons/Whatshot';
-import RED from '@material-ui/core/colors/red';
-import BLUE from '@material-ui/core/colors/blue';
+import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
+import {roleName} from "../model/rules";
+import {evilColor, goodColor} from "../theme";
 
-export const evilColor = RED[500];
-export const goodColor = BLUE[500];
+const EVIL_THAT_SEE_EACH_OTHER = ["MINION", "ASSASSIN", "MORGANA", "MORDRED"];
 
-const useStyles = makeStyles(theme => ({
-    root: {
-        color: theme.palette.text.primary,
-    },
-    card :{maxWidth: 245,
-    },
-icon: {
-        margin: theme.spacing(1),
-        fontSize: 32,
-    },
-    container:{
-        display:'flex',
-        justifyContent:'space-around',
-        flexWrap:'wrap',
+// Qué sabe cada personaje, explicado. `info` es el mapa nombre → etiqueta
+// que manda el servidor; se saca al propio jugador de la lista.
+function secretInfo(character, info, me) {
+    const names = Object.keys(info).filter(n => n !== me);
+    if (character === "MERLIN") return names.length
+        ? {title: "Estos jugadores son del mal", names, note: "Mordred, si está en juego, no aparece en esta lista."}
+        : {text: "No ves a ningún jugador del mal."};
+    if (character === "PERCIVAL") {
+        if (names.length === 2) return {
+            title: "Uno es Merlín y el otro es Morgana", names,
+            note: "No sabés cuál es cuál: Morgana se hace pasar por Merlín."
+        };
+        if (names.length === 1) return {title: "Este jugador es Merlín", names, note: "No hay Morgana en esta partida."};
+        return {text: "No hay Merlín en esta partida."};
     }
-}));
+    if (EVIL_THAT_SEE_EACH_OTHER.includes(character)) return names.length
+        ? {title: "Tus compañeros del mal", names, note: "Oberón, si está en juego, no aparece: es del mal pero no lo conocés."}
+        : {text: "No conocés a ningún otro jugador del mal."};
+    if (character === "OBERON") return {text: "No conocés a los otros malos y ellos tampoco te conocen a vos."};
+    return {text: "No tenés información sobre los demás. Prestá atención a los votos y a las misiones."};
+}
 
-export default function (props) {
-    const classes = useStyles();
+function SecretInfo({character, info, me}) {
+    const {title, names, note, text} = secretInfo(character, info, me);
+    return <Box mt={3} p={2} border={1} borderColor="divider" borderRadius={4}>
+        <Typography variant="overline" color="textSecondary">Lo que sabés</Typography>
+        {text && <Typography>{text}</Typography>}
+        {title && <>
+            <Typography variant="h6" component="h3">{title}</Typography>
+            <List dense>
+                {names.map(n => <ListItem key={n} disableGutters>
+                    <ListItemAvatar><Avatar>{n.charAt(0).toUpperCase()}</Avatar></ListItemAvatar>
+                    <ListItemText primary={n}/>
+                </ListItem>)}
+            </List>
+            {note && <Typography variant="body2" color="textSecondary">{note}</Typography>}
+        </>}
+    </Box>;
+}
 
-    let characterInfo=props.state.characterInfo;
-    const hasInfo = characterInfo && characterInfo.Info;
+// Dorso de la carta: el personaje queda oculto hasta que el jugador lo toca,
+// para que no lo vea quien está al lado.
+function CardBack({onReveal}) {
+    return <ButtonBase onClick={onReveal} focusRipple style={{width: "100%", borderRadius: 12}}>
+        <Box width="100%" py={10} px={3} borderRadius={12} border={1} borderColor="primary.main"
+             style={{background: "linear-gradient(160deg, #2a221b 0%, #16120f 100%)"}}>
+            <LockIcon style={{fontSize: 56}} color="primary"/>
+            <Typography variant="h5" component="p" style={{marginTop: 16}}>Tocá para ver tu personaje</Typography>
+            <Typography variant="body2" color="textSecondary" style={{marginTop: 8}}>
+                Asegurate de que nadie esté mirando tu pantalla.
+            </Typography>
+        </Box>
+    </ButtonBase>;
+}
 
-    if (!hasInfo) return <div>Partida no empezada</div>;
+function Revealed({characterInfo, me, onHide}) {
+    const character = characterInfo.Character;
+    const isGood = getGoodOrEvil(character) === GOOD_TEAM;
+    const color = isGood ? goodColor : evilColor;
+    return <Box>
+        <Box display="flex" alignItems="center" justifyContent="center" py={1} borderRadius={4}
+             style={{backgroundColor: color, color: "#16120f"}}>
+            {isGood ? <BeenhereIcon/> : <WhatshotIcon/>}
+            <Typography variant="h6" component="p" style={{marginLeft: 8, fontWeight: 700}}>
+                {getGoodOrEvil(character)}
+            </Typography>
+        </Box>
 
-    // data: {Character: "SERVANT", Player: {ID: 18, Name: "leo"}, Info: {}}
-    let info = JSON.stringify(characterInfo.Info);
+        <Box display="flex" mt={2}>
+            <img src={getSource(character)} alt={roleName(character)}
+                 style={{width: 120, height: 170, objectFit: "cover", borderRadius: 8, flexShrink: 0}}/>
+            <Box ml={2}>
+                <Typography variant="h4" component="h2" style={{color}}>{roleName(character)}</Typography>
+                <Typography variant="body2" color="textSecondary" style={{marginTop: 8}}>
+                    {getCharacterDesciption(character)}
+                </Typography>
+            </Box>
+        </Box>
 
+        <SecretInfo character={character} info={characterInfo.Info} me={me}/>
 
-    const getCharItem = char => <ListItem key={char} >
-        <ListItemIcon>
-            <AccountCircleIcon />
-        </ListItemIcon>
-        <ListItemText  primary={char} secondary={characterInfo.Info[char]} />
-        <Divider />
-    </ListItem>;
+        <Box mt={2}>
+            <Button variant="outlined" fullWidth size="large" onClick={onHide}>
+                <VisibilityOffIcon style={{marginRight: 8}}/> Ocultar
+            </Button>
+        </Box>
+    </Box>;
+}
 
+export default function CharacterInfo({state, onLeave, history}) {
+    const [revealed, setRevealed] = React.useState(false);
+    const [confirmLeave, setConfirmLeave] = React.useState(false);
+    const characterInfo = state.characterInfo;
 
-    const team = getGoodOrEvil(characterInfo.Character)
+    if (!characterInfo || !characterInfo.Info) return <Box textAlign="center" my={4}>
+        <Typography paragraph>Todavía no tenés personaje.</Typography>
+        <Button variant="contained" color="primary" component={Link} to={state.game ? "/waiting" : "/"}>
+            {state.game ? "Volver a la sala" : "Volver al inicio"}
+        </Button>
+    </Box>;
 
-    const isGood = team===GOOD_TEAM;
-    const teamDesc =  <div className={classes.container} style={{color:(isGood?goodColor:evilColor)}}>{
-        (isGood?<BeenhereIcon/>:<WhatshotIcon />)
-    }
-    <Typography variant="body2"  >
-    {team}
-        </Typography></div>
+    const leave = () => {
+        onLeave();
+        history.push("/");
+    };
 
+    return <Box>
+        <Typography variant="overline" color="textSecondary" display="block" align="center">
+            {state.player} · partida {state.game}
+        </Typography>
 
-    return <div>
+        {revealed
+            ? <Revealed characterInfo={characterInfo} me={state.player} onHide={() => setRevealed(false)}/>
+            : <CardBack onReveal={() => setRevealed(true)}/>}
 
-        <div className={classes.container}>
+        <Box mt={4} textAlign="center">
+            <Button size="small" color="default" onClick={() => setConfirmLeave(true)}>Salir de la partida</Button>
+        </Box>
 
-        <Card className={classes.card}>
-            <CardHeader title={characterInfo.Player.Name} />
-
-            <CardMedia
-                    component="img"
-                    alt="My Character"
-                    height="290"
-                    image={getSource(characterInfo.Character )}
-                    title={characterInfo.Character}
-                />
-                <CardContent>
-                    <Typography gutterBottom variant="h5" component="h2">
-
-                    </Typography>
-                    <Typography color="textSecondary">
-                        Personaje: {characterInfo.Character}
-                    </Typography>
-                    <br/>
-                    <Typography variant="body2" color="textSecondary" component="p">
-                        {getCharacterDesciption(characterInfo.Character)}
-                    </Typography>
-                    <Divider />
-                    <br/>
-
-                    {teamDesc}
-
-
-                </CardContent>
-        </Card>
-            { Object.keys(characterInfo.Info).length>0 &&
-            <div>
-                <Card className={classes.card}>
-                    <CardHeader title="Información de los jugadores"/>
-                    <CardContent>
-
-                        <List component="nav" aria-label="main mailbox folders">
-                            {
-                                Object.keys(characterInfo.Info).map(getCharItem)
-                            }
-                        </List>
-                    </CardContent>
-
-                </Card>
-            </div>
-            }
-
-
-        </div>
-        <br/>
-
-
-            <footer >
-                <Link to="/" onClick={props.onLeave}>
-                    Terminar partida  <DeleteIcon className={classes.icon}/>
-                </Link>
-            </footer>
-
-    </div>
+        <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} aria-labelledby="leave-title">
+            <DialogTitle id="leave-title">¿Salir de la partida?</DialogTitle>
+            <DialogContent>
+                <DialogContentText>
+                    Vas a dejar de ver tu personaje en este celular. La partida sigue para los demás.
+                </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+                <Button onClick={() => setConfirmLeave(false)} color="primary" autoFocus>Cancelar</Button>
+                <Button onClick={leave} style={{color: evilColor}}>Salir</Button>
+            </DialogActions>
+        </Dialog>
+    </Box>;
 }

@@ -1,154 +1,28 @@
-import AppBar from "@material-ui/core/AppBar";
-import Typography from "@material-ui/core/Typography";
 import React from "react";
-import IconButton from "@material-ui/core/IconButton";
-import HelpIcon from '@material-ui/icons/Help';
+import AppBar from "@material-ui/core/AppBar";
 import Toolbar from "@material-ui/core/Toolbar";
-import Slide from "@material-ui/core/Slide";
-import Modal from "@material-ui/core/Modal";
-import Card from "@material-ui/core/Card";
-import CardMedia from "@material-ui/core/CardMedia";
-import {allDescriptions, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
-import Avatar from "@material-ui/core/Avatar";
-import ListItemAvatar from "@material-ui/core/ListItemAvatar";
-import CardContent from "@material-ui/core/CardContent";
-import {makeStyles, withTheme} from "@material-ui/core";
-import QUESTS_RULES from "../images/quests.jpg";
-import CardHeader from "@material-ui/core/CardHeader";
-import Container from "@material-ui/core/Container";
-import Divider from "@material-ui/core/Divider";
-import List from "@material-ui/core/List";
-import ListItem from "@material-ui/core/ListItem";
-import ListItemText from "@material-ui/core/ListItemText";
-import {evilColor, goodColor} from "./CharacterInfo";
-import CloseIcon from '@material-ui/icons/Close';
+import Typography from "@material-ui/core/Typography";
+import IconButton from "@material-ui/core/IconButton";
 import HomeIcon from '@material-ui/icons/Home';
+import HelpIcon from '@material-ui/icons/Help';
 import {Link} from "react-router-dom";
-import Button from "@material-ui/core/Button";
-import MenuBookIcon from '@material-ui/icons/LibraryBooks';
 import RulesDialog from "./Rules";
-import {roleName} from "../model/rules";
 
-const useStyles = makeStyles(theme => ({
-    root: {
-        color: theme.palette.text.primary,
-        backgroundColor:theme.palette.primary.main
-    },
-    card :{flexGrow: 1,
-        maxHeight: 500, overflowY: 'scroll'
-},
-    icon: {
-        //margin: theme.spacing(1),
-        //fontSize: 32,
-        color: theme.palette.primary.contrastText
-    },
-}));
-
-
-export default withTheme(Nav)
-
-export const CharactersInfo =()=> {
+export default function Navbar() {
     const [rulesOpen, setRulesOpen] = React.useState(false);
-    return <><Typography gutterBottom variant="h5" component="h2">
-    Reglas
-</Typography>
 
-    <Button variant="outlined" color="secondary" onClick={() => setRulesOpen(true)}>
-        <MenuBookIcon/>&nbsp;Ver reglas
-    </Button>
-    <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)}/>
-    <br/>
-    <Typography variant="body2" color="textSecondary" component="p">
-        Avalon es un juego de roles ocultos: los leales a Arturo intentan completar misiones mientras
-        los esbirros de Mordred, infiltrados entre ellos, intentan sabotearlas.
-
-    </Typography>
-    <Divider/>
-    <List component="nav" aria-label="main mailbox folders">
-        {
-            allDescriptions.map(({description, character}) => {
-                const isGood = getGoodOrEvil(character) === GOOD_TEAM;
-                return <ListItem key={character} style={{color: (isGood ? goodColor : evilColor)}}>
-                    <ListItemAvatar>
-                        <Avatar alt={character} src={getSource(character)}/>
-                    </ListItemAvatar>
-                    <ListItemText primary={roleName(character)} secondary={description}/>
-                    <Divider/>
-                </ListItem>
-            })
-        }
-    </List></>;
-};
-
-export function GameInfo(open, classes, handleClose) {
-
-    return <Slide direction="up" in={open} mountOnEnter unmountOnExit>
-        <Container maxWidth="lg">
-
-
-            <Card className={classes.card}>
-                <CardHeader title="Resistance Avalon" action={<IconButton
-                    aria-label="info"
-                    onClick={handleClose}
-                > <CloseIcon/> </IconButton>}/>
-
-                <CardMedia
-                    component="img"
-                    alt="rules"
-                    height="140"
-                    image={QUESTS_RULES}
-                    title="rules"
-                />
-                <CardContent>
-
-                    <CharactersInfo />
-
-                </CardContent>
-            </Card>
-        </Container>
-    </Slide>;
-}
-
-function Nav(props) {
-    const [open, setOpen] = React.useState(false);
-    const classes = useStyles();
-
-    const handleMenu = () =>  setOpen(true);
-
-    const handleClose = () => setOpen(false);
-
-   return <AppBar position="static">
-       <Toolbar>
-           <Link to="/" title="menu">
-               <IconButton edge="start" aria-label="menu">
-                   <HomeIcon className={classes.icon}/>
-               </IconButton>
-           </Link>
-
-           <Typography variant="h6" align="center" style={{flexGrow: 1}}>
-               Resistance Avalon
-           </Typography>
-
-           <IconButton
-               aria-label="info" title="info"
-               aria-controls="menu-appbar"
-               aria-haspopup="true"
-               onClick={handleMenu}
-               color="inherit"
-           >
-               <HelpIcon/>
-           </IconButton>
-           <Modal
-               aria-labelledby="transition-modal-title"
-               aria-describedby="transition-modal-description"
-               open={open}
-               onClose={handleClose}
-               closeAfterTransition
-
-           >
-               {GameInfo(open, classes, handleClose)}
-
-           </Modal>
-       </Toolbar>
-   </AppBar>
+    return <AppBar position="static">
+        <Toolbar>
+            <IconButton edge="start" color="inherit" component={Link} to="/" aria-label="Inicio">
+                <HomeIcon/>
+            </IconButton>
+            <Typography variant="h6" component="div" align="center" style={{flexGrow: 1}}>
+                Avalon
+            </Typography>
+            <IconButton edge="end" color="inherit" onClick={() => setRulesOpen(true)} aria-label="Reglas">
+                <HelpIcon/>
+            </IconButton>
+        </Toolbar>
+        <RulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)}/>
+    </AppBar>;
 }

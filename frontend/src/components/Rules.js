@@ -12,11 +12,17 @@ import TableRow from "@material-ui/core/TableRow";
 import TableCell from "@material-ui/core/TableCell";
 import useMediaQuery from "@material-ui/core/useMediaQuery";
 import {useTheme} from "@material-ui/core/styles";
-import {MISSION_TEAM_SIZES, needsTwoFails, PLAYER_COUNTS, RULES_URL, TEAM_SIZES} from "../model/rules";
-import {evilColor, goodColor} from "./CharacterInfo";
+import List from "@material-ui/core/List";
+import ListItem from "@material-ui/core/ListItem";
+import ListItemAvatar from "@material-ui/core/ListItemAvatar";
+import ListItemText from "@material-ui/core/ListItemText";
+import Avatar from "@material-ui/core/Avatar";
+import {MISSION_TEAM_SIZES, needsTwoFails, PLAYER_COUNTS, roleName, RULES_URL, TEAM_SIZES} from "../model/rules";
+import {allDescriptions, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
+import {evilColor, goodColor} from "../theme";
 
 const cell = {padding: "6px 8px", textAlign: "center"};
-const highlight = {backgroundColor: "rgba(21, 102, 104, 0.12)", fontWeight: "bold"};
+const highlight = {backgroundColor: "rgba(212, 165, 72, 0.15)", fontWeight: "bold"};
 
 // Tabla de jugadores por misión. Si se pasa `players`, muestra solo esa fila.
 export function MissionTable({players}) {
@@ -52,6 +58,22 @@ export function MissionTable({players}) {
     </div>;
 }
 
+// Lista de personajes con retrato, nombre (color del bando) y descripción.
+export function RoleList() {
+    return <List>
+        {allDescriptions.map(({description, character}) => {
+            const color = getGoodOrEvil(character) === GOOD_TEAM ? goodColor : evilColor;
+            return <ListItem key={character} alignItems="flex-start" disableGutters>
+                <ListItemAvatar>
+                    <Avatar alt={roleName(character)} src={getSource(character)}/>
+                </ListItemAvatar>
+                <ListItemText primary={<span style={{color, fontWeight: 600}}>{roleName(character)}</span>}
+                              secondary={description}/>
+            </ListItem>;
+        })}
+    </List>;
+}
+
 const steps = [
     "Se reparten los personajes en secreto. Los buenos (leales a Arturo) quieren que las misiones salgan bien; los malos (esbirros de Mordred) se conocen entre sí y quieren sabotearlas.",
     "En cada ronda, el líder propone un equipo para la misión. La cantidad de integrantes depende de la misión y de cuántos juegan (ver tabla).",
@@ -77,6 +99,9 @@ export default function RulesDialog({open, onClose}) {
 
             <Typography variant="subtitle1" gutterBottom><b>Jugadores por misión</b></Typography>
             <MissionTable/>
+
+            <Typography variant="subtitle1" gutterBottom style={{marginTop: 24}}><b>Personajes</b></Typography>
+            <RoleList/>
         </DialogContent>
         <DialogActions>
             <Button href={RULES_URL} target="_blank" rel="noopener noreferrer" color="secondary">

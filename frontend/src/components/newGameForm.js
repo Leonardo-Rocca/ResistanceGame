@@ -17,7 +17,7 @@ import {
     SPECIAL_ROLES
 } from "../model/rules";
 import {MissionTable} from "./Rules";
-import {evilColor, goodColor} from "./CharacterInfo";
+import {evilColor, goodColor} from "../theme";
 
 const DEFAULT_PLAYERS = 5;
 
