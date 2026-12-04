@@ -22,6 +22,8 @@ import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../mo
 import {roleName} from "../model/rules";
 import {evilColor, goodColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
+import {NextGameBanner, RematchButton} from "./Rematch";
+import useLiveGame from "../model/useLiveGame";
 
 const EVIL_THAT_SEE_EACH_OTHER = ["MINION", "ASSASSIN", "MORGANA", "MORDRED"];
 
@@ -119,7 +121,7 @@ function Revealed({characterInfo, me, onHide}) {
 // Parte visual de la pantalla del personaje: solo recibe datos y callbacks,
 // así la usan tanto la app (CharacterInfo) como la landing. `initiallyRevealed`
 // es para mostrarla destapada en la landing.
-export function CharacterView({player, game, mode, characterInfo, initiallyRevealed = false, onLeave}) {
+export function CharacterView({player, game, mode, characterInfo, initiallyRevealed = false, onLeave, extraActions}) {
     const [revealed, setRevealed] = React.useState(initiallyRevealed);
     const [confirmLeave, setConfirmLeave] = React.useState(false);
 
@@ -137,6 +139,8 @@ export function CharacterView({player, game, mode, characterInfo, initiallyRevea
                 Ir al tablero
             </Button>
         </Box>}
+
+        {extraActions}
 
         <Box mt={4} textAlign="center">
             <Button size="small" color="default" onClick={() => setConfirmLeave(true)}>Salir de la partida</Button>
@@ -157,8 +161,10 @@ export function CharacterView({player, game, mode, characterInfo, initiallyRevea
     </Box>;
 }
 
-export default function CharacterInfo({state, onLeave, history}) {
+export default function CharacterInfo({state, onLeave, getGame, rematch, history}) {
     const characterInfo = state.characterInfo;
+    // En vivo para enterarse si el admin armó otra partida.
+    const {game} = useLiveGame(state.game, getGame);
 
     if (!characterInfo || !characterInfo.Info) return <Box textAlign="center" my={4}>
         <Typography paragraph>Todavía no tenés personaje.</Typography>
@@ -167,6 +173,14 @@ export default function CharacterInfo({state, onLeave, history}) {
         </Button>
     </Box>;
 
-    return <CharacterView player={state.player} game={state.game} mode={state.mode} characterInfo={characterInfo}
-                          onLeave={() => { onLeave(); history.push("/"); }}/>;
+    // En el modo "solo roles" la app no sabe cuándo termina la partida: el
+    // admin puede armar otra desde acá. En el modo completo, desde el final del tablero.
+    const isAdmin = game && game.Admin.Name === state.player;
+    return <>
+        <NextGameBanner game={game} me={state.player} onJoin={rematch.join} history={history}/>
+        <CharacterView player={state.player} game={state.game} mode={state.mode} characterInfo={characterInfo}
+                       onLeave={() => { onLeave(); history.push("/"); }}
+                       extraActions={isAdmin && state.mode !== "full" &&
+                       <RematchButton game={game} onPrepare={rematch.prepare} history={history}/>}/>
+    </>;
 }

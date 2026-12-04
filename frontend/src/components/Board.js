@@ -24,6 +24,7 @@ import {getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor, liveColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
+import {NextGameBanner, RematchButton} from "./Rematch";
 
 const EVIL_ROLES = ["MINION", "ASSASSIN", "MORGANA", "MORDRED", "OBERON"];
 const ordinal = (i) => ["1ª", "2ª", "3ª", "4ª", "5ª"][i];
@@ -256,7 +257,7 @@ const REASONS = {
     },
 };
 
-function Finished({board, me, onLeave}) {
+function Finished({board, me, onLeave, endActions}) {
     const good = board.Winner === "GOOD";
     const color = good ? goodColor : evilColor;
     return <>
@@ -275,16 +276,19 @@ function Finished({board, me, onLeave}) {
                 </ListItem>;
             })}
         </List>
-        <Button fullWidth size="large" variant="contained" color="primary"
-                onClick={onLeave}>
-            Volver al inicio
-        </Button>
+        {endActions}
+        <Box mt={endActions ? 1 : 0}>
+            <Button fullWidth size="large" variant={endActions ? "outlined" : "contained"} color="primary"
+                    onClick={onLeave}>
+                Volver al inicio
+            </Button>
+        </Box>
     </>;
 }
 
 // Tablero del modo "partida completa". El estado llega en vivo por el stream
 // de la partida; cada jugador ve los controles que le tocan según la fase.
-export default function Board({state, getGame, actions, onLoadCharacter, onLeave, history}) {
+export default function Board({state, getGame, actions, rematch, onLoadCharacter, onLeave, history}) {
     const {game, live, notFound} = useLiveGame(state.game, getGame);
     const role = state.characterInfo && state.characterInfo.Character;
 
@@ -305,15 +309,20 @@ export default function Board({state, getGame, actions, onLoadCharacter, onLeave
         <Button variant="contained" color="primary" component={Link} to="/waiting">Ir a la sala</Button>
     </Box>;
 
-    return <BoardView code={state.game} board={game.Board} me={state.player} role={role} live={live}
-                      actions={actions} onLeave={() => { onLeave(); history.push("/"); }}/>;
+    const isAdmin = game.Admin.Name === state.player;
+    return <>
+        <NextGameBanner game={game} me={state.player} onJoin={rematch.join} history={history}/>
+        <BoardView code={state.game} board={game.Board} me={state.player} role={role} live={live}
+                   actions={actions} onLeave={() => { onLeave(); history.push("/"); }}
+                   endActions={isAdmin && <RematchButton game={game} onPrepare={rematch.prepare} history={history}/>}/>
+    </>;
 }
 
 // Parte visual del tablero: solo recibe datos y callbacks, así la usan tanto
 // la app (Board) como la landing (con datos de ejemplo). `actions` tiene
 // proposeTeam, recordTeamVote, voteMission y assassinate, que devuelven una
 // promesa con un error o null.
-export function BoardView({code, board, me, role, live, actions, onLeave}) {
+export function BoardView({code, board, me, role, live, actions, onLeave, endActions}) {
     const h1 = useHeading("h1");
     const isLeader = board.Leader === me;
     const finished = board.Phase === "FINISHED";
@@ -343,7 +352,7 @@ export function BoardView({code, board, me, role, live, actions, onLeave}) {
             break;
         default:
             title = "Fin de la partida";
-            body = <Finished board={board} me={me} onLeave={onLeave}/>;
+            body = <Finished board={board} me={me} onLeave={onLeave} endActions={endActions}/>;
     }
 
     return <Box>

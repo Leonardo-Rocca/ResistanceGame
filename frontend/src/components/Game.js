@@ -10,12 +10,13 @@ import Board from "./Board";
 import React from "react";
 import GameClient from "../model/GameClient";
 import {apiRequest, errorMessage} from "../model/errors";
+import {loadPrefs, savePrefs} from "../model/prefs";
 
 export const APP_STATE = 'APP_STATE';
 
 // Estado del jugador en este navegador, guardado en localStorage para
 // sobrevivir a recargas: {player, game, token, mode, plannedPlayers, characterInfo}.
-const EMPTY_STATE = {player: '', game: '', token: '', mode: 'roles', plannedPlayers: null, characterInfo: null};
+const EMPTY_STATE = {player: '', game: '', token: '', mode: 'roles', admin: false, plannedPlayers: null, characterInfo: null};
 
 function loadState() {
     try {
@@ -41,17 +42,24 @@ export function Game() {
     // Todas las acciones devuelven una promesa con un mensaje de error, o
     // null si salió bien. Quien las llama decide a qué pantalla ir.
 
-    const createGame = (name, config, plannedPlayers) =>
-        apiRequest(GameClient(name).createGame(config)).then(r => {
+    // Si quien crea es el admin de la partida actual, es "jugar otra": el
+    // servidor avisa en la partida anterior para que los demás se sumen.
+    const createGame = (name, config, plannedPlayers) => {
+        const rematch = state.admin && state.game ? {previous: state.game} : {};
+        return apiRequest(GameClient(name, state.token).createGame({...config, ...rematch})).then(r => {
             if (r.error) return errorMessage(r);
-            setState({...EMPTY_STATE, player: name, game: r.data.ID, token: r.data.Token, mode: r.data.Mode, plannedPlayers});
+            savePrefs({name, lastConfig: {mode: config.mode, roles: config.roles, players: plannedPlayers}});
+            setState({...EMPTY_STATE, player: name, game: r.data.ID, token: r.data.Token, mode: r.data.Mode,
+                admin: true, plannedPlayers});
             return null;
         });
+    };
 
     const joinGame = (name, rawCode) => {
         const game = rawCode.trim().toUpperCase();
         return apiRequest(GameClient(name).joinGame(game)).then(r => {
             if (r.error) return errorMessage(r);
+            savePrefs({name});
             setState({...EMPTY_STATE, player: name, game, token: r.data.Token, mode: r.data.Mode});
             return null;
         });
@@ -84,6 +92,17 @@ export function Game() {
 
     const leaveGame = () => setState(EMPTY_STATE);
 
+    // "Jugar otra": el admin va a Nueva partida con la configuración anterior
+    // y la cantidad de jugadores que hubo; los demás se suman a la nueva con
+    // su mismo nombre.
+    const rematch = {
+        prepare: (players) => {
+            const prefs = loadPrefs();
+            savePrefs({lastConfig: {...(prefs.lastConfig || {mode: state.mode}), players}});
+        },
+        join: (nextGame) => joinGame(state.player, nextGame),
+    };
+
     // Para el polling de respaldo de la sala de espera.
     const getGame = () => apiRequest(GameClient(state.player).getGame(state.game));
 
@@ -104,11 +123,11 @@ export function Game() {
                                      onStart={startGame} onLoadCharacter={loadCharacter} onLeave={leaveGame}/>
                     }/>
                     <Route exact path="/game/board" render={props =>
-                        <Board {...props} state={state} getGame={getGame} actions={board}
+                        <Board {...props} state={state} getGame={getGame} actions={board} rematch={rematch}
                                onLoadCharacter={loadCharacter} onLeave={leaveGame}/>
                     }/>
                     <Route exact path="/game/character" render={props =>
-                        <CharacterInfo {...props} state={state} onLeave={leaveGame}/>
+                        <CharacterInfo {...props} state={state} onLeave={leaveGame} getGame={getGame} rematch={rematch}/>
                     }/>
                 </Box>
             </Container>

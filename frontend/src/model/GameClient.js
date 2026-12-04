@@ -11,8 +11,8 @@ export default function GameClient(playerName, token) {
 
     return {
 
-        createGame: (configuration) => myFetch(host + '/game/players/' + playerName, 'POST', configuration) //JSON.stringify(playerName),
-        ,
+        // Con configuration.previous, token es el del admin de la partida anterior.
+        createGame: (configuration) => myFetch(host + '/game/players/' + encodeURIComponent(playerName), 'POST', configuration, token),
         joinGame: (game) => myFetch(host + '/Games/' + encodeURIComponent(game) + '/players/' + playerName, 'POST', {}) //JSON.stringify(playerName),
         ,
         getCharacterInfo: (game) => myFetch(host + '/game/' + encodeURIComponent(game) + '/players/' + playerName + '/character', 'GET', undefined, token),

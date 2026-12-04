@@ -4,13 +4,14 @@ import Typography from "@material-ui/core/Typography";
 import Button from "@material-ui/core/Button";
 import Box from "@material-ui/core/Box";
 import ActionButton, {useAction} from "./ActionButton";
+import {loadPrefs} from "../model/prefs";
 
 // Unirse a una partida. Si se llega por el link de invitación (/join/:id),
 // el código ya viene cargado y el foco va directo al nombre.
 export default function JoinForm({gameId, onJoin, history}) {
     const invited = !!gameId;
     const [code, setCode] = React.useState(gameId || "");
-    const [name, setName] = React.useState("");
+    const [name, setName] = React.useState(() => loadPrefs().name || "");
     const [editCode, setEditCode] = React.useState(!invited);
     const action = useAction();
 

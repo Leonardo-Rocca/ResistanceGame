@@ -187,3 +187,35 @@ func TestLookupIsCaseAndSpaceInsensitive(t *testing.T) {
 		t.Errorf("lookup with lowercase/spaces failed: %v", err)
 	}
 }
+
+func TestLinkNextGame(t *testing.T) {
+	repo := newTestRepo()
+	id, tokens := startedGame(t, repo, "admin", "a", "b", "c", "d")
+	next := repo.CreateGame("admin", nil, ModeRoles)
+
+	if err := repo.LinkNextGame(id, tokens["a"], next.ID); !errors.Is(err, ErrInvalidToken) {
+		t.Errorf("non-admin: expected ErrInvalidToken, got %v", err)
+	}
+	if err := repo.LinkNextGame(id, tokens["admin"], "NOPE1"); !errors.Is(err, ErrGameNotFound) {
+		t.Errorf("unknown next game: expected ErrGameNotFound, got %v", err)
+	}
+
+	updates, unsubscribe, err := repo.Subscribe(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unsubscribe()
+	<-updates // estado inicial
+
+	if err := repo.LinkNextGame(id, tokens["admin"], strings.ToLower(next.ID)); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case view := <-updates:
+		if view.NextGame != next.ID {
+			t.Errorf("expected NextGame %s in the published view, got %q", next.ID, view.NextGame)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("expected the old game to publish the next game")
+	}
+}

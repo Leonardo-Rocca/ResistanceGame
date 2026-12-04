@@ -85,9 +85,12 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 		// Body opcional: {"roles": ["MERLIN", "ASSASSIN", ...]}. Sin "roles" se
 		// usa la configuración recomendada para la cantidad de jugadores.
 		// "mode": "roles" (default) o "full" (la app lleva el tablero).
+		// "previous": código de la partida anterior, si es "jugar otra" con el
+		// mismo grupo; el header lleva el token del admin de esa partida.
 		var body struct {
-			Roles *[]string `json:"roles"`
-			Mode  Mode      `json:"mode"`
+			Roles    *[]string `json:"roles"`
+			Mode     Mode      `json:"mode"`
+			Previous string    `json:"previous"`
 		}
 		if c.Request.ContentLength != 0 {
 			if err := c.ShouldBindJSON(&body); err != nil {
@@ -104,7 +107,15 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 			}
 			roles = parsed
 		}
-		ok(c, repo.CreateGame(c.Param("name"), roles, body.Mode))
+		created := repo.CreateGame(c.Param("name"), roles, body.Mode)
+		if body.Previous != "" {
+			// Si falla (partida vieja borrada, token ajeno) la nueva igual sirve:
+			// el admin comparte el link.
+			if err := repo.LinkNextGame(body.Previous, c.GetHeader(TOKEN_HEADER), created.ID); err != nil {
+				log.Printf("link next game %s -> %s: %v", body.Previous, created.ID, err)
+			}
+		}
+		ok(c, created)
 	})
 
 	router.POST("/Games/:id/players/:name", func(c *gin.Context) {

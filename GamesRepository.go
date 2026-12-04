@@ -19,6 +19,9 @@ type Game struct {
 	Players      []Player
 	Characters   []CharacterInfo
 	Mode         Mode
+	// NextGame es el código de la partida que armó el admin para jugar otra
+	// con el mismo grupo (ver LinkNextGame).
+	NextGame     string
 	lastActivity time.Time
 	// tokens guarda el token secreto de cada jugador (nombre → token). Nunca
 	// se serializa: el jugador lo recibe solo al crear o unirse a la partida.
@@ -38,8 +41,9 @@ type GameView struct {
 	Admin   Player
 	Players []Player
 	Started bool
-	Mode    Mode
-	Board   *BoardView `json:",omitempty"`
+	Mode     Mode
+	Board    *BoardView `json:",omitempty"`
+	NextGame string     `json:",omitempty"`
 }
 
 // JoinResult es lo que recibe quien crea o se une a una partida: el estado
@@ -251,6 +255,28 @@ func (repo *GamesRepository) StartGame(gameID string, token string) (CharacterIn
 	return game.characterOf(game.Admin.Name)
 }
 
+// LinkNextGame anota en la partida anterior cuál es la nueva, para que los
+// jugadores que siguen en ella vean el aviso y se sumen. Solo el admin de la
+// partida anterior (con su token) puede hacerlo.
+func (repo *GamesRepository) LinkNextGame(previousID, token, nextID string) error {
+	repo.mu.Lock()
+	defer repo.mu.Unlock()
+
+	previous, err := repo.touch(previousID)
+	if err != nil {
+		return err
+	}
+	if !previous.validToken(previous.Admin.Name, token) {
+		return ErrInvalidToken
+	}
+	if _, err := repo.touch(nextID); err != nil {
+		return err
+	}
+	previous.NextGame = NormalizeCode(nextID)
+	repo.publish(previous)
+	return nil
+}
+
 // GetCharacter devuelve el personaje de un jugador solo si el token es el suyo.
 func (repo *GamesRepository) GetCharacter(gameID string, playerName, token string) (CharacterInfo, error) {
 	repo.mu.Lock()
@@ -335,8 +361,9 @@ func (game *Game) view() GameView {
 		Admin:   game.Admin,
 		Players: append([]Player{}, game.Players...),
 		Started: len(game.Characters) > 0,
-		Mode:    game.Mode,
-		Board:   game.boardView(),
+		Mode:     game.Mode,
+		Board:    game.boardView(),
+		NextGame: game.NextGame,
 	}
 }
 

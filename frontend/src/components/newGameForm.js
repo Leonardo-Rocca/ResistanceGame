@@ -9,6 +9,7 @@ import ButtonBase from "@material-ui/core/ButtonBase";
 import StyleIcon from "@material-ui/icons/Style";
 import FortIcon from "@material-ui/icons/AccountBalance";
 import ActionButton, {useAction} from "./ActionButton";
+import {lastConfig, loadPrefs} from "../model/prefs";
 import SelectConfigurationList from "./SelectConfigurationList";
 import {allDescriptions} from "../model/constants";
 import {
@@ -85,10 +86,14 @@ function ModeOption({mode, selected, onSelect}) {
 }
 
 export default function NewGameForm(props) {
-    const [mode, setMode] = React.useState("roles");
-    const [players, setPlayers] = React.useState(DEFAULT_PLAYERS);
-    const [selection, setSelection] = React.useState(selectionFor(RECOMMENDED_ROLES[DEFAULT_PLAYERS]));
-    const [name, setName] = React.useState("");
+    // Arranca con la configuración de la última partida creada en este celular
+    // (para "jugar otra") y con el último nombre usado.
+    const [last] = React.useState(lastConfig);
+    const [mode, setMode] = React.useState(last ? last.mode : "roles");
+    const [players, setPlayers] = React.useState(last ? last.players : DEFAULT_PLAYERS);
+    const [selection, setSelection] = React.useState(() =>
+        selectionFor(last && last.roles ? last.roles : RECOMMENDED_ROLES[last ? last.players : DEFAULT_PLAYERS]));
+    const [name, setName] = React.useState(() => loadPrefs().name || "");
     const action = useAction();
 
     const roles = selection.filter(s => s.quantity > 0).map(s => s.character);
@@ -114,7 +119,10 @@ export default function NewGameForm(props) {
         <form onSubmit={submit} noValidate>
             <Typography variant="h4" component="h1" gutterBottom>Nueva partida</Typography>
             <div style={{display: 'flex', flexDirection: 'column'}}>
-                <TextField required id="newName" label="Tu nombre" value={name} autoFocus fullWidth
+                {last && <Typography variant="body2" color="textSecondary" paragraph>
+                    Cargamos la configuración de tu última partida. Cambiá lo que quieras.
+                </Typography>}
+                <TextField required id="newName" label="Tu nombre" value={name} autoFocus={!name} fullWidth
                            autoComplete="nickname" inputProps={{maxLength: 30}}
                            onChange={e => setName(e.target.value)}/>
 
