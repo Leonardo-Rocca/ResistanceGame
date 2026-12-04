@@ -21,6 +21,7 @@ import WhatshotIcon from '@material-ui/icons/Whatshot';
 import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor, m3} from "../theme";
+import {useHeading} from "./landing/preview";
 
 const EVIL_THAT_SEE_EACH_OTHER = ["MINION", "ASSASSIN", "MORGANA", "MORDRED"];
 
@@ -47,12 +48,13 @@ function secretInfo(character, info, me) {
 }
 
 function SecretInfo({character, info, me}) {
+    const h3 = useHeading("h3");
     const {title, names, note, text} = secretInfo(character, info, me);
     return <Box mt={3} p={2} border={1} borderColor="divider" borderRadius={4}>
         <Typography variant="overline" color="textSecondary">Lo que sabés</Typography>
         {text && <Typography>{text}</Typography>}
         {title && <>
-            <Typography variant="h6" component="h3">{title}</Typography>
+            <Typography variant="h6" component={h3}>{title}</Typography>
             <List dense>
                 {names.map(n => <ListItem key={n} disableGutters>
                     <ListItemAvatar><Avatar>{n.charAt(0).toUpperCase()}</Avatar></ListItemAvatar>
@@ -80,6 +82,7 @@ function CardBack({onReveal}) {
 }
 
 function Revealed({characterInfo, me, onHide}) {
+    const h2 = useHeading("h2");
     const character = characterInfo.Character;
     const isGood = getGoodOrEvil(character) === GOOD_TEAM;
     const color = isGood ? goodColor : evilColor;
@@ -96,7 +99,7 @@ function Revealed({characterInfo, me, onHide}) {
             <img src={getSource(character)} alt={roleName(character)}
                  style={{width: 120, height: 170, objectFit: "cover", borderRadius: 8, flexShrink: 0}}/>
             <Box ml={2}>
-                <Typography variant="h4" component="h2" style={{color}}>{roleName(character)}</Typography>
+                <Typography variant="h4" component={h2} style={{color}}>{roleName(character)}</Typography>
                 <Typography variant="body2" color="textSecondary" style={{marginTop: 8}}>
                     {getCharacterDesciption(character)}
                 </Typography>
@@ -113,33 +116,23 @@ function Revealed({characterInfo, me, onHide}) {
     </Box>;
 }
 
-export default function CharacterInfo({state, onLeave, history}) {
-    const [revealed, setRevealed] = React.useState(false);
+// Parte visual de la pantalla del personaje: solo recibe datos y callbacks,
+// así la usan tanto la app (CharacterInfo) como la landing. `initiallyRevealed`
+// es para mostrarla destapada en la landing.
+export function CharacterView({player, game, mode, characterInfo, initiallyRevealed = false, onLeave}) {
+    const [revealed, setRevealed] = React.useState(initiallyRevealed);
     const [confirmLeave, setConfirmLeave] = React.useState(false);
-    const characterInfo = state.characterInfo;
-
-    if (!characterInfo || !characterInfo.Info) return <Box textAlign="center" my={4}>
-        <Typography paragraph>Todavía no tenés personaje.</Typography>
-        <Button variant="contained" color="primary" component={Link} to={state.game ? "/waiting" : "/"}>
-            {state.game ? "Volver a la sala" : "Volver al inicio"}
-        </Button>
-    </Box>;
-
-    const leave = () => {
-        onLeave();
-        history.push("/");
-    };
 
     return <Box>
         <Typography variant="overline" color="textSecondary" display="block" align="center">
-            {state.player} · partida {state.game}
+            {player} · partida {game}
         </Typography>
 
         {revealed
-            ? <Revealed characterInfo={characterInfo} me={state.player} onHide={() => setRevealed(false)}/>
+            ? <Revealed characterInfo={characterInfo} me={player} onHide={() => setRevealed(false)}/>
             : <CardBack onReveal={() => setRevealed(true)}/>}
 
-        {state.mode === "full" && <Box mt={3}>
+        {mode === "full" && <Box mt={3}>
             <Button variant="contained" color="primary" size="large" fullWidth component={Link} to="/game/board">
                 Ir al tablero
             </Button>
@@ -158,8 +151,22 @@ export default function CharacterInfo({state, onLeave, history}) {
             </DialogContent>
             <DialogActions>
                 <Button onClick={() => setConfirmLeave(false)} color="primary" autoFocus>Cancelar</Button>
-                <Button onClick={leave} style={{color: evilColor}}>Salir</Button>
+                <Button onClick={onLeave} style={{color: evilColor}}>Salir</Button>
             </DialogActions>
         </Dialog>
     </Box>;
+}
+
+export default function CharacterInfo({state, onLeave, history}) {
+    const characterInfo = state.characterInfo;
+
+    if (!characterInfo || !characterInfo.Info) return <Box textAlign="center" my={4}>
+        <Typography paragraph>Todavía no tenés personaje.</Typography>
+        <Button variant="contained" color="primary" component={Link} to={state.game ? "/waiting" : "/"}>
+            {state.game ? "Volver a la sala" : "Volver al inicio"}
+        </Button>
+    </Box>;
+
+    return <CharacterView player={state.player} game={state.game} mode={state.mode} characterInfo={characterInfo}
+                          onLeave={() => { onLeave(); history.push("/"); }}/>;
 }

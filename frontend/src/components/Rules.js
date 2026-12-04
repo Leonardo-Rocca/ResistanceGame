@@ -98,15 +98,15 @@ export default function RulesDialog({open, onClose}) {
                    aria-labelledby="rules-title">
         <DialogTitle id="rules-title">Reglas de Avalon</DialogTitle>
         <DialogContent dividers>
-            <Typography variant="subtitle1" gutterBottom><b>Cómo se juega</b></Typography>
+            <Typography variant="subtitle1" component="h3" gutterBottom><b>Cómo se juega</b></Typography>
             <ol style={{paddingLeft: 20, marginTop: 0}}>
                 {steps.map((s, i) => <li key={i}><Typography variant="body2" paragraph>{s}</Typography></li>)}
             </ol>
 
-            <Typography variant="subtitle1" gutterBottom><b>Jugadores por misión</b></Typography>
+            <Typography variant="subtitle1" component="h3" gutterBottom><b>Jugadores por misión</b></Typography>
             <MissionTable/>
 
-            <Typography variant="subtitle1" gutterBottom style={{marginTop: 24}}><b>Personajes</b></Typography>
+            <Typography variant="subtitle1" component="h3" gutterBottom style={{marginTop: 24}}><b>Personajes</b></Typography>
             <RoleList/>
         </DialogContent>
         <DialogActions>

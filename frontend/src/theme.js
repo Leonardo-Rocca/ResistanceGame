@@ -41,6 +41,12 @@ const theme = createMuiTheme({
         button: {fontWeight: 500, textTransform: "none", letterSpacing: "0.01em", fontSize: "0.95rem"},
     },
     shape: {borderRadius: 12},
+    // Material-UI renderiza subtitle1/2 como <h6>, lo que mete headings sueltos
+    // en cualquier pantalla. Son párrafos; si un subtítulo es un título de
+    // sección, se pide el tag con `component`.
+    props: {
+        MuiTypography: {variantMapping: {subtitle1: "p", subtitle2: "p"}},
+    },
     overrides: {
         // Botones M3: forma de píldora, 40px de alto (48px los grandes).
         MuiButton: {

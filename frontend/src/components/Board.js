@@ -23,6 +23,7 @@ import useLiveGame from "../model/useLiveGame";
 import {getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor, liveColor, m3} from "../theme";
+import {useHeading} from "./landing/preview";
 
 const EVIL_ROLES = ["MINION", "ASSASSIN", "MORGANA", "MORDRED", "OBERON"];
 const ordinal = (i) => ["1ª", "2ª", "3ª", "4ª", "5ª"][i];
@@ -40,7 +41,7 @@ function Name({name, me}) {
 }
 
 // Las 5 misiones: tamaño del equipo, resultado y cuál se juega ahora.
-export function MissionTrack({board}) {
+function MissionTrack({board}) {
     return <Box display="flex" justifyContent="space-between" mt={1}>
         {board.MissionSizes.map((size, i) => {
             const result = board.Results[i];
@@ -67,7 +68,7 @@ export function MissionTrack({board}) {
     </Box>;
 }
 
-export function Rejections({count}) {
+function Rejections({count}) {
     return <Box display="flex" alignItems="center" justifyContent="center" mt={1}>
         <Typography variant="caption" color="textSecondary" style={{marginRight: 8}}>Rechazos seguidos</Typography>
         {[0, 1, 2, 3, 4].map(i => <Box key={i} width={12} height={12} mx={0.25} borderRadius="50%"
@@ -82,7 +83,7 @@ function LastResult({board}) {
     const i = board.Results.length - 1;
     return <Box mt={2} p={1.5} borderRadius={12} textAlign="center"
                 style={{backgroundColor: last.Success ? goodColor : evilColor, color: "#fff"}}>
-        <Typography variant="subtitle1" style={{fontWeight: 600}}>
+        <Typography variant="subtitle1" component="p" style={{fontWeight: 600}}>
             {ordinal(i)} misión: {last.Success ? "¡Éxito!" : "Fracasó"}
         </Typography>
         <Typography variant="body2">
@@ -255,7 +256,7 @@ const REASONS = {
     },
 };
 
-function Finished({board, me, onLeave, history}) {
+function Finished({board, me, onLeave}) {
     const good = board.Winner === "GOOD";
     const color = good ? goodColor : evilColor;
     return <>
@@ -275,7 +276,7 @@ function Finished({board, me, onLeave, history}) {
             })}
         </List>
         <Button fullWidth size="large" variant="contained" color="primary"
-                onClick={() => { onLeave(); history.push("/"); }}>
+                onClick={onLeave}>
             Volver al inicio
         </Button>
     </>;
@@ -304,8 +305,16 @@ export default function Board({state, getGame, actions, onLoadCharacter, onLeave
         <Button variant="contained" color="primary" component={Link} to="/waiting">Ir a la sala</Button>
     </Box>;
 
-    const board = game.Board;
-    const me = state.player;
+    return <BoardView code={state.game} board={game.Board} me={state.player} role={role} live={live}
+                      actions={actions} onLeave={() => { onLeave(); history.push("/"); }}/>;
+}
+
+// Parte visual del tablero: solo recibe datos y callbacks, así la usan tanto
+// la app (Board) como la landing (con datos de ejemplo). `actions` tiene
+// proposeTeam, recordTeamVote, voteMission y assassinate, que devuelven una
+// promesa con un error o null.
+export function BoardView({code, board, me, role, live, actions, onLeave}) {
+    const h1 = useHeading("h1");
     const isLeader = board.Leader === me;
     const finished = board.Phase === "FINISHED";
 
@@ -334,12 +343,12 @@ export default function Board({state, getGame, actions, onLoadCharacter, onLeave
             break;
         default:
             title = "Fin de la partida";
-            body = <Finished board={board} me={me} onLeave={onLeave} history={history}/>;
+            body = <Finished board={board} me={me} onLeave={onLeave}/>;
     }
 
     return <Box>
         <Box display="flex" justifyContent="space-between" alignItems="baseline">
-            <Typography variant="overline" color="textSecondary">Partida {state.game}</Typography>
+            <Typography variant="overline" color="textSecondary">Partida {code}</Typography>
             {live && <Typography variant="caption" style={{color: liveColor}}>● En vivo</Typography>}
         </Box>
 
@@ -352,7 +361,7 @@ export default function Board({state, getGame, actions, onLoadCharacter, onLeave
             <Typography variant="overline" color="textSecondary" display="block" align="center">
                 {ordinal(board.Mission)} misión · Líder: {board.Leader}{isLeader && " (vos)"}
             </Typography>}
-            <Typography variant="h6" component="h1" align="center" gutterBottom>{title}</Typography>
+            <Typography variant="h6" component={h1} align="center" gutterBottom>{title}</Typography>
             {body}
         </Panel>
 

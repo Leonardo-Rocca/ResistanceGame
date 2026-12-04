@@ -18,7 +18,7 @@ import WifiIcon from '@material-ui/icons/Wifi';
 import HelpIcon from '@material-ui/icons/HelpOutline';
 import MainFeaturedPost from "./MainImage";
 import RulesDialog, {MissionTable, RoleList} from "./Rules";
-import {BoardMock, CharacterMock, PhoneMock, RoomMock} from "./landing/Mockups";
+import {BoardMock, CharacterMock, RoomMock} from "./landing/Mockups";
 import castle from "../images/castle.jpeg";
 import {m3} from "../theme";
 
@@ -81,7 +81,7 @@ function Steps() {
             <Typography color="textSecondary">{step.text}</Typography>
         </Box>
         <Box flex={1} display="flex" justifyContent="center">
-            <PhoneMock>{step.mock}</PhoneMock>
+            {step.mock}
         </Box>
     </Box>);
 }

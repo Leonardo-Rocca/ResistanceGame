@@ -41,7 +41,7 @@ export default function ShareGame({game}) {
     };
 
     return <Box my={2}>
-        <Typography variant="subtitle2">Invitá a los demás jugadores con este link:</Typography>
+        <Typography variant="subtitle2" component="p">Invitá a los demás jugadores con este link:</Typography>
         <TextField value={link} inputRef={inputRef} fullWidth margin="dense" variant="outlined"
                    InputProps={{readOnly: true}} onFocus={e => e.target.select()}/>
         <Box display="flex" flexWrap="wrap">
