@@ -13,6 +13,7 @@ import {Link} from "react-router-dom";
 import ShareGame from "./ShareGame";
 import ActionButton, {useAction} from "./ActionButton";
 import useLiveGame from "../model/useLiveGame";
+import {liveColor} from "../theme";
 import {MAX_PLAYERS, MIN_PLAYERS} from "../model/rules";
 
 function NoGame({message}) {
@@ -90,7 +91,7 @@ export default function WaitingRoom({state, getGame, onStart, onLoadCharacter, h
         <Box p={2} border={1} borderColor="divider" borderRadius={4}>
             <Box display="flex" justifyContent="space-between" alignItems="baseline">
                 <Typography variant="h6" component="h2">{countLabel}</Typography>
-                {live && <Typography variant="caption" style={{color: "#66bb6a"}}>● En vivo</Typography>}
+                {live && <Typography variant="caption" style={{color: liveColor}}>● En vivo</Typography>}
             </Box>
             {count >= MAX_PLAYERS && <Typography variant="body2" color="textSecondary">La partida está completa.</Typography>}
             <PlayerList players={players} admin={game && game.Admin.Name} me={state.player}/>

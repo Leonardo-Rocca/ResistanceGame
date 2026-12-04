@@ -46,7 +46,7 @@ export default function ShareGame({game}) {
                    InputProps={{readOnly: true}} onFocus={e => e.target.select()}/>
         <Box display="flex" flexWrap="wrap">
             <Box mr={1} mb={1}>
-                <Button variant="contained" color="secondary" onClick={share}>
+                <Button variant="contained" color="primary" onClick={share}>
                     <ShareIcon/>&nbsp;Compartir
                 </Button>
             </Box>

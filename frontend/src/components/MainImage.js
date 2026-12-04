@@ -22,7 +22,7 @@ const useStyles = makeStyles((theme) => ({
         bottom: 0,
         right: 0,
         left: 0,
-        background: 'linear-gradient(180deg, rgba(22,18,15,0.2) 0%, rgba(22,18,15,0.85) 100%)',
+        background: 'linear-gradient(180deg, rgba(0,25,67,0.15) 0%, rgba(0,25,67,0.8) 100%)',
     },
     mainFeaturedPostContent: {
         position: 'relative',

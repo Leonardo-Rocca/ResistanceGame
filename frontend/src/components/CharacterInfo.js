@@ -20,7 +20,7 @@ import BeenhereIcon from '@material-ui/icons/Beenhere';
 import WhatshotIcon from '@material-ui/icons/Whatshot';
 import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
-import {evilColor, goodColor} from "../theme";
+import {evilColor, goodColor, m3} from "../theme";
 
 const EVIL_THAT_SEE_EACH_OTHER = ["MINION", "ASSASSIN", "MORGANA", "MORDRED"];
 
@@ -68,11 +68,11 @@ function SecretInfo({character, info, me}) {
 // para que no lo vea quien está al lado.
 function CardBack({onReveal}) {
     return <ButtonBase onClick={onReveal} focusRipple style={{width: "100%", borderRadius: 12}}>
-        <Box width="100%" py={10} px={3} borderRadius={12} border={1} borderColor="primary.main"
-             style={{background: "linear-gradient(160deg, #2a221b 0%, #16120f 100%)"}}>
-            <LockIcon style={{fontSize: 56}} color="primary"/>
+        <Box width="100%" py={10} px={3} borderRadius={12}
+             style={{background: `linear-gradient(160deg, ${m3.brand} 0%, ${m3.primary} 100%)`, color: "#fff"}}>
+            <LockIcon style={{fontSize: 56}}/>
             <Typography variant="h5" component="p" style={{marginTop: 16}}>Tocá para ver tu personaje</Typography>
-            <Typography variant="body2" color="textSecondary" style={{marginTop: 8}}>
+            <Typography variant="body2" style={{marginTop: 8, opacity: 0.85}}>
                 Asegurate de que nadie esté mirando tu pantalla.
             </Typography>
         </Box>
@@ -85,7 +85,7 @@ function Revealed({characterInfo, me, onHide}) {
     const color = isGood ? goodColor : evilColor;
     return <Box>
         <Box display="flex" alignItems="center" justifyContent="center" py={1} borderRadius={4}
-             style={{backgroundColor: color, color: "#16120f"}}>
+             style={{backgroundColor: color, color: "#ffffff"}}>
             {isGood ? <BeenhereIcon/> : <WhatshotIcon/>}
             <Typography variant="h6" component="p" style={{marginLeft: 8, fontWeight: 700}}>
                 {getGoodOrEvil(character)}

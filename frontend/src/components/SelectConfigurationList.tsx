@@ -72,7 +72,7 @@ export default function SelectConfigurationList({selection,setSelection}:{select
         </ListItemAvatar>
         <ListItemText id={labelId} primary={roleName(character)} />
         <ListItemSecondaryAction>
-        <Checkbox edge="end" onChange={handleToggle(character)} checked={quantity>0} inputProps={{ 'aria-labelledby': labelId }} color="secondary" />
+        <Checkbox edge="end" onChange={handleToggle(character)} checked={quantity>0} inputProps={{ 'aria-labelledby': labelId }} color="primary" />
         </ListItemSecondaryAction>
 
         </ListItem>
