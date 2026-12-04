@@ -52,7 +52,7 @@ export function WaitingRoomView({code, game, me, plannedPlayers, live, onStart, 
         footer = <Box textAlign="center" my={2}><CircularProgress/></Box>;
     } else if (game.Started) {
         // Si es el admin y recargó la página, también ve su personaje así.
-        footer = <ActionButton action={action} label="Ver mi personaje" onClick={() => action.run(onOpenCharacter)}/>;
+        footer = <ActionButton action={action} label={game.Mode === "full" ? "Ir al tablero" : "Ver mi personaje"} onClick={() => action.run(onOpenCharacter)}/>;
     } else if (isAdmin) {
         footer = <>
             <ActionButton action={action} label="Comenzar partida" disabled={missing > 0}
@@ -100,16 +100,18 @@ export function WaitingRoomView({code, game, me, plannedPlayers, live, onStart, 
 export default function WaitingRoom({state, getGame, onStart, onLoadCharacter, history}) {
     const {game, live, notFound} = useLiveGame(state.game, getGame);
 
-    // Cuando el admin empieza, los demás pasan solos a la pantalla del
-    // personaje: llega tapado, así que nadie lo ve sin querer. Si la carga
-    // falla se quedan acá, con el botón "Ver mi personaje" y el error.
+    // Cuando el admin empieza, los demás pasan solos a la pantalla de juego
+    // (personaje o tablero): el personaje llega oculto, así que nadie lo ve
+    // sin querer. Si la carga falla se quedan acá, con el botón y el error.
     // El admin no lo necesita: ya navega al tocar "Comenzar partida".
+    // En la partida completa el personaje está en el tablero (en una tarjeta oculta).
+    const gameScreen = state.mode === "full" ? "/game/board" : "/game/character";
     const autoAdvance = Boolean(game && game.Started && game.Admin.Name !== state.player);
     React.useEffect(() => {
         if (!autoAdvance) return;
         let cancelled = false;
         onLoadCharacter().then(err => {
-            if (!err && !cancelled) history.replace("/game/character");
+            if (!err && !cancelled) history.replace(gameScreen);
         });
         return () => { cancelled = true; };
     }, [autoAdvance]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -118,7 +120,7 @@ export default function WaitingRoom({state, getGame, onStart, onLoadCharacter, h
     if (notFound) return <NoGame message="Esta partida ya no existe. Puede que haya pasado mucho tiempo sin actividad."/>;
 
     const thenShowCharacter = (load) => () => load().then(err => {
-        if (!err) history.push("/game/character");
+        if (!err) history.push(gameScreen);
         return err;
     });
 

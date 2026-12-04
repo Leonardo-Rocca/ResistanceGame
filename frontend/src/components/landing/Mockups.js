@@ -104,7 +104,8 @@ const SAMPLE_BOARD = {
 
 export function BoardMock() {
     return <PhoneMock>
-        <BoardView code={SAMPLE_GAME.ID} board={SAMPLE_BOARD} me="Lola" role="SERVANT" live actions={NO_ACTIONS}
+        <BoardView code={SAMPLE_GAME.ID} board={SAMPLE_BOARD} me="Lola" live actions={NO_ACTIONS}
+                   characterInfo={{Character: "SERVANT", Info: {}, InPlay: SAMPLE_CHARACTER.InPlay}}
                    onLeave={noop}/>
     </PhoneMock>;
 }

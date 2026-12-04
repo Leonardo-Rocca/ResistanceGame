@@ -25,6 +25,7 @@ import {roleName} from "../model/rules";
 import {evilColor, goodColor, liveColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
 import {NextGameBanner, RematchButton} from "./Rematch";
+import RoleCard from "./RoleCard";
 
 const EVIL_ROLES = ["MINION", "ASSASSIN", "MORGANA", "MORDRED", "OBERON"];
 const ordinal = (i) => ["1ª", "2ª", "3ª", "4ª", "5ª"][i];
@@ -312,7 +313,7 @@ export default function Board({state, getGame, actions, rematch, onLoadCharacter
     const isAdmin = game.Admin.Name === state.player;
     return <>
         <NextGameBanner game={game} me={state.player} onJoin={rematch.join} history={history}/>
-        <BoardView code={state.game} board={game.Board} me={state.player} role={role} live={live}
+        <BoardView code={state.game} board={game.Board} me={state.player} characterInfo={state.characterInfo} live={live}
                    actions={actions} onLeave={() => { onLeave(); history.push("/"); }}
                    endActions={isAdmin && <RematchButton game={game} onPrepare={rematch.prepare} history={history}/>}/>
     </>;
@@ -321,8 +322,11 @@ export default function Board({state, getGame, actions, rematch, onLoadCharacter
 // Parte visual del tablero: solo recibe datos y callbacks, así la usan tanto
 // la app (Board) como la landing (con datos de ejemplo). `actions` tiene
 // proposeTeam, recordTeamVote, voteMission y assassinate, que devuelven una
-// promesa con un error o null.
-export function BoardView({code, board, me, role, live, actions, onLeave, endActions}) {
+// promesa con un error o null. `characterInfo` es el personaje del jugador
+// (puede faltar un momento después de recargar): se muestra en una tarjeta
+// oculta, para no tener que cambiar de pantalla.
+export function BoardView({code, board, me, characterInfo, live, actions, onLeave, endActions}) {
+    const role = characterInfo && characterInfo.Character;
     const h1 = useHeading("h1");
     const isLeader = board.Leader === me;
     const finished = board.Phase === "FINISHED";
@@ -378,11 +382,7 @@ export function BoardView({code, board, me, role, live, actions, onLeave, endAct
             <Typography variant="caption" color="textSecondary" display="block" align="center" style={{marginTop: 16}}>
                 Orden de la mesa: {board.Order.join(" → ")}
             </Typography>
-            <Box mt={2} textAlign="center">
-                <Button variant="outlined" component={Link} to="/game/character">
-                    <LockIcon style={{marginRight: 8}} fontSize="small"/> Mi personaje
-                </Button>
-            </Box>
+            {characterInfo && <Box mt={2}><RoleCard characterInfo={characterInfo} me={me}/></Box>}
         </>}
     </Box>;
 }
