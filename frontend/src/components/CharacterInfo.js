@@ -25,36 +25,59 @@ import {useHeading} from "./landing/preview";
 import {NextGameBanner, RematchButton} from "./Rematch";
 import useLiveGame from "../model/useLiveGame";
 
-const EVIL_THAT_SEE_EACH_OTHER = ["MINION", "ASSASSIN", "MORGANA", "MORDRED"];
+// Lo que sabe cada personaje, como datos. Cada entrada tiene:
+// - title: encabezado de la lista de nombres que manda el servidor (texto, o
+//   función de esos nombres si depende de cuántos son);
+// - empty: qué decir si no ve a nadie;
+// - notes: aclaraciones por rol, que solo se muestran si ese rol está en la
+//   partida (characterInfo.InPlay).
+// Para un rol nuevo alcanza con agregar su entrada acá.
+const EVIL_TEAM = {
+    title: "Tus compañeros del mal",
+    empty: "No conocés a ningún otro jugador del mal.",
+    notes: {OBERON: "Oberón está en juego: es del mal, pero no lo conocés y no aparece en esta lista."},
+};
 
-// Qué sabe cada personaje, explicado. `info` es el mapa nombre → etiqueta
-// que manda el servidor; se saca al propio jugador de la lista.
-function secretInfo(character, info, me) {
-    const names = Object.keys(info).filter(n => n !== me);
-    if (character === "MERLIN") return names.length
-        ? {title: "Estos jugadores son del mal", names, note: "Mordred, si está en juego, no aparece en esta lista."}
-        : {text: "No ves a ningún jugador del mal."};
-    if (character === "PERCIVAL") {
-        if (names.length === 2) return {
-            title: "Uno es Merlín y el otro es Morgana", names,
-            note: "No sabés cuál es cuál: Morgana se hace pasar por Merlín."
-        };
-        if (names.length === 1) return {title: "Este jugador es Merlín", names, note: "No hay Morgana en esta partida."};
-        return {text: "No hay Merlín en esta partida."};
-    }
-    if (EVIL_THAT_SEE_EACH_OTHER.includes(character)) return names.length
-        ? {title: "Tus compañeros del mal", names, note: "Oberón, si está en juego, no aparece: es del mal pero no lo conocés."}
-        : {text: "No conocés a ningún otro jugador del mal."};
-    if (character === "OBERON") return {text: "No conocés a los otros malos y ellos tampoco te conocen a vos."};
-    return {text: "No tenés información sobre los demás. Prestá atención a los votos y a las misiones."};
+const KNOWLEDGE = {
+    MERLIN: {
+        title: "Estos jugadores son del mal",
+        empty: "No ves a ningún jugador del mal.",
+        notes: {MORDRED: "Mordred está en juego y no aparece en esta lista: es del mal, pero no lo ves."},
+    },
+    PERCIVAL: {
+        title: names => names.length > 1 ? "Uno es Merlín y el otro es Morgana" : "Este jugador es Merlín",
+        empty: "No hay Merlín en esta partida.",
+        notes: {MORGANA: "No sabés cuál es cuál: Morgana se hace pasar por Merlín."},
+    },
+    MINION: EVIL_TEAM,
+    ASSASSIN: {...EVIL_TEAM, notes: {...EVIL_TEAM.notes, MERLIN: "Si los buenos completan tres misiones, elegís quién es Merlín."}},
+    MORGANA: {...EVIL_TEAM, notes: {...EVIL_TEAM.notes, PERCIVAL: "Percival te ve como si fueras Merlín: aprovechalo."}},
+    MORDRED: {...EVIL_TEAM, notes: {...EVIL_TEAM.notes, MERLIN: "Merlín no sabe que sos del mal."}},
+    OBERON: {empty: "No conocés a los otros malos y ellos tampoco te conocen a vos."},
+    SERVANT: {empty: "No tenés información sobre los demás. Prestá atención a los votos y a las misiones."},
+};
+
+// `info` es el mapa nombre → etiqueta que manda el servidor; se saca al
+// propio jugador. Sin InPlay (estado guardado de una versión anterior) no se
+// muestran notas, porque no se sabe si aplican.
+function secretInfo({Character, Info, InPlay}, me) {
+    const {title, empty, notes = {}} = KNOWLEDGE[Character] || KNOWLEDGE.SERVANT;
+    const names = Object.keys(Info).filter(n => n !== me);
+    return {
+        // Sin nombres no hay lista (y no se devuelve 0, que React mostraría).
+        title: names.length > 0 && title ? (typeof title === "function" ? title(names) : title) : null,
+        names,
+        empty: names.length === 0 ? empty : null,
+        notes: Object.keys(notes).filter(role => (InPlay || []).includes(role)).map(role => notes[role]),
+    };
 }
 
-function SecretInfo({character, info, me}) {
+function SecretInfo({characterInfo, me}) {
     const h3 = useHeading("h3");
-    const {title, names, note, text} = secretInfo(character, info, me);
+    const {title, names, empty, notes} = secretInfo(characterInfo, me);
     return <Box mt={3} p={2} border={1} borderColor="divider" borderRadius={4}>
         <Typography variant="overline" color="textSecondary">Lo que sabés</Typography>
-        {text && <Typography>{text}</Typography>}
+        {empty && <Typography>{empty}</Typography>}
         {title && <>
             <Typography variant="h6" component={h3}>{title}</Typography>
             <List dense>
@@ -63,8 +86,10 @@ function SecretInfo({character, info, me}) {
                     <ListItemText primary={n}/>
                 </ListItem>)}
             </List>
-            {note && <Typography variant="body2" color="textSecondary">{note}</Typography>}
         </>}
+        {notes.map(note => <Typography key={note} variant="body2" color="textSecondary" style={{marginTop: 4}}>
+            {note}
+        </Typography>)}
     </Box>;
 }
 
@@ -108,7 +133,7 @@ function Revealed({characterInfo, me, onHide}) {
             </Box>
         </Box>
 
-        <SecretInfo character={character} info={characterInfo.Info} me={me}/>
+        <SecretInfo characterInfo={characterInfo} me={me}/>
 
         <Box mt={2}>
             <Button variant="outlined" fullWidth size="large" onClick={onHide}>

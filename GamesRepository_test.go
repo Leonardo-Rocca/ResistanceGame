@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -217,5 +218,17 @@ func TestLinkNextGame(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("expected the old game to publish the next game")
+	}
+}
+
+func TestCharacterInfoListsRolesInPlay(t *testing.T) {
+	game := &Game{Admin: Player{Name: "admin"}, Players: []Player{{Name: "a"}, {Name: "b"}, {Name: "c"}, {Name: "d"}}}
+	game.assignCharacters([]Character{MERLIN, SERVANT, SERVANT, ASSASSIN, MORDRED})
+
+	want := []Character{MERLIN, SERVANT, ASSASSIN, MORDRED}
+	for _, info := range game.Characters {
+		if !reflect.DeepEqual(info.InPlay, want) {
+			t.Fatalf("%s: InPlay = %v, want %v", info.Player.Name, info.InPlay, want)
+		}
 	}
 }

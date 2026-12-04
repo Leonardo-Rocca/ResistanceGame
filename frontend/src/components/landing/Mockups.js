@@ -74,7 +74,10 @@ export function RoomMock() {
 }
 
 // Percival ve a Merlín y a Morgana, los dos marcados como Merlín.
-const SAMPLE_CHARACTER = {Character: "PERCIVAL", Info: {Mateo: "MERLIN", Sofi: "MERLIN"}};
+const SAMPLE_CHARACTER = {
+    Character: "PERCIVAL", Info: {Mateo: "MERLIN", Sofi: "MERLIN"},
+    InPlay: ["MERLIN", "PERCIVAL", "SERVANT", "MORGANA", "ASSASSIN"],
+};
 
 export function CharacterMock() {
     return <PhoneMock>

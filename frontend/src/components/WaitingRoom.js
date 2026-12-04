@@ -100,6 +100,20 @@ export function WaitingRoomView({code, game, me, plannedPlayers, live, onStart, 
 export default function WaitingRoom({state, getGame, onStart, onLoadCharacter, history}) {
     const {game, live, notFound} = useLiveGame(state.game, getGame);
 
+    // Cuando el admin empieza, los demás pasan solos a la pantalla del
+    // personaje: llega tapado, así que nadie lo ve sin querer. Si la carga
+    // falla se quedan acá, con el botón "Ver mi personaje" y el error.
+    // El admin no lo necesita: ya navega al tocar "Comenzar partida".
+    const autoAdvance = Boolean(game && game.Started && game.Admin.Name !== state.player);
+    React.useEffect(() => {
+        if (!autoAdvance) return;
+        let cancelled = false;
+        onLoadCharacter().then(err => {
+            if (!err && !cancelled) history.replace("/game/character");
+        });
+        return () => { cancelled = true; };
+    }, [autoAdvance]); // eslint-disable-line react-hooks/exhaustive-deps
+
     if (!state.game) return <NoGame message="No estás en ninguna partida."/>;
     if (notFound) return <NoGame message="Esta partida ya no existe. Puede que haya pasado mucho tiempo sin actividad."/>;
 

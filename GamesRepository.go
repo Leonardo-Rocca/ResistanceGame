@@ -14,11 +14,11 @@ import (
 )
 
 type Game struct {
-	ID           string // código de partida, ver newGameCode
-	Admin        Player
-	Players      []Player
-	Characters   []CharacterInfo
-	Mode         Mode
+	ID         string // código de partida, ver newGameCode
+	Admin      Player
+	Players    []Player
+	Characters []CharacterInfo
+	Mode       Mode
 	// NextGame es el código de la partida que armó el admin para jugar otra
 	// con el mismo grupo (ver LinkNextGame).
 	NextGame     string
@@ -37,10 +37,10 @@ type Game struct {
 // GameView es lo que ve un jugador de la partida. No incluye los personajes:
 // cada jugador obtiene solo el suyo con GetCharacter.
 type GameView struct {
-	ID      string
-	Admin   Player
-	Players []Player
-	Started bool
+	ID       string
+	Admin    Player
+	Players  []Player
+	Started  bool
 	Mode     Mode
 	Board    *BoardView `json:",omitempty"`
 	NextGame string     `json:",omitempty"`
@@ -80,6 +80,10 @@ type CharacterInfo struct {
 	Character Character
 	Player    Player
 	Info      map[string]Character
+	// InPlay son los personajes que hay en la partida, sin repetir y sin decir
+	// de quién es cada uno. Es información pública (en la mesa se anuncia la
+	// configuración) y le sirve al jugador para entender lo que ve.
+	InPlay []Character
 }
 
 var (
@@ -357,10 +361,10 @@ func (game *Game) validToken(playerName, token string) bool {
 // del mutex.
 func (game *Game) view() GameView {
 	return GameView{
-		ID:      game.ID,
-		Admin:   game.Admin,
-		Players: append([]Player{}, game.Players...),
-		Started: len(game.Characters) > 0,
+		ID:       game.ID,
+		Admin:    game.Admin,
+		Players:  append([]Player{}, game.Players...),
+		Started:  len(game.Characters) > 0,
 		Mode:     game.Mode,
 		Board:    game.boardView(),
 		NextGame: game.NextGame,
@@ -398,6 +402,8 @@ func (game *Game) assignCharacters(roles []Character) {
 
 	rand.Shuffle(len(allPlayers), func(i, j int) { allPlayers[i], allPlayers[j] = allPlayers[j], allPlayers[i] })
 
+	inPlay := distinctRoles(roles)
+
 	for i, player := range allPlayers {
 		character := roles[i]
 		info := make(map[string]Character)
@@ -419,8 +425,21 @@ func (game *Game) assignCharacters(roles []Character) {
 			info = percivalInfo
 		}
 
-		game.Characters = append(game.Characters, CharacterInfo{Player: player, Character: character, Info: info})
+		game.Characters = append(game.Characters, CharacterInfo{Player: player, Character: character, Info: info, InPlay: inPlay})
 	}
+}
+
+// distinctRoles devuelve los roles sin repetir, en el orden en que aparecen.
+func distinctRoles(roles []Character) []Character {
+	seen := make(map[Character]bool)
+	distinct := []Character{}
+	for _, role := range roles {
+		if !seen[role] {
+			seen[role] = true
+			distinct = append(distinct, role)
+		}
+	}
+	return distinct
 }
 
 func (game *Game) characterOf(playerName string) (CharacterInfo, error) {
