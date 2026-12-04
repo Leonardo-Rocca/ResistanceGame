@@ -7,7 +7,7 @@ import Typography from "@material-ui/core/Typography";
 import MenuBookIcon from '@material-ui/icons/LibraryBooks';
 import MainFeaturedPost from "./MainImage";
 import RulesDialog, {RoleList} from "./Rules";
-import castle from "../images/castle.png";
+import castle from "../images/castle.jpeg";
 
 export default function NewOrJoinGame() {
     const [rulesOpen, setRulesOpen] = React.useState(false);

@@ -1,11 +1,11 @@
-import servant from "../images/SERVANT.png";
-import minion from "../images/MINION.png";
-import merlin from "../images/MERLIN.png";
-import assassin from "../images/ASSASSIN.png";
-import morgana from "../images/MORGANA.png";
-import percival from "../images/PERCIVAL.png";
-import mordred from "../images/MORDRED.png";
-import oberon from "../images/OBERON.png";
+import servant from "../images/SERVANT.jpeg";
+import minion from "../images/MINION.jpeg";
+import merlin from "../images/MERLIN.jpeg";
+import assassin from "../images/ASSASSIN.jpeg";
+import morgana from "../images/MORGANA.jpeg";
+import percival from "../images/PERCIVAL.jpeg";
+import mordred from "../images/MORDRED.jpeg";
+import oberon from "../images/OBERON.jpeg";
 
 const characterDesciptions = new Map();
 const SERVANT = "SERVANT";
