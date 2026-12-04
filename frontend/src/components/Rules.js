@@ -72,7 +72,8 @@ export function RoleList() {
                 <ListItemAvatar>
                     <Avatar alt={roleName(character)} src={getSource(character)}/>
                 </ListItemAvatar>
-                <ListItemText primary={<span style={{color, fontWeight: 600}}>{roleName(character)}</span>}
+                <ListItemText primaryTypographyProps={{component: "h3"}}
+                              primary={<span style={{color, fontWeight: 600}}>{roleName(character)}</span>}
                               secondary={description}/>
             </ListItem>;
         })}

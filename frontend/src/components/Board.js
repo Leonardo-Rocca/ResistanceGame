@@ -40,7 +40,7 @@ function Name({name, me}) {
 }
 
 // Las 5 misiones: tamaño del equipo, resultado y cuál se juega ahora.
-function MissionTrack({board}) {
+export function MissionTrack({board}) {
     return <Box display="flex" justifyContent="space-between" mt={1}>
         {board.MissionSizes.map((size, i) => {
             const result = board.Results[i];
@@ -67,7 +67,7 @@ function MissionTrack({board}) {
     </Box>;
 }
 
-function Rejections({count}) {
+export function Rejections({count}) {
     return <Box display="flex" alignItems="center" justifyContent="center" mt={1}>
         <Typography variant="caption" color="textSecondary" style={{marginRight: 8}}>Rechazos seguidos</Typography>
         {[0, 1, 2, 3, 4].map(i => <Box key={i} width={12} height={12} mx={0.25} borderRadius="50%"

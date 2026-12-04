@@ -7,5 +7,8 @@ export default function Footer() {
         <Typography variant="caption" color="textSecondary" display="block" align="center">
             Desarrollado por Leonardo R. · © {new Date().getFullYear()}
         </Typography>
+        <Typography variant="caption" color="textSecondary" display="block" align="center" style={{marginTop: 4}}>
+            App no oficial. The Resistance: Avalon es un juego de Indie Boards &amp; Cards.
+        </Typography>
     </Box>;
 }

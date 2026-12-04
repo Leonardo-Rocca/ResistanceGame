@@ -41,7 +41,7 @@ export default function MainFeaturedPost(props) {
     return (
         <Paper className={classes.mainFeaturedPost} style={{ backgroundImage: `url(${post.image})` }}>
             {/* Increase the priority of the hero background image */}
-            {<img style={{ display: 'none' }} src={post.image} alt={post.imageText} />}
+            {<img style={{ display: 'none' }} src={post.image} alt="Castillo medieval de Avalon" />}
             <div className={classes.overlay} />
             <Grid container >
                 <Grid item md={12}>
@@ -49,7 +49,8 @@ export default function MainFeaturedPost(props) {
                         <Typography component="h1" variant="h3" color="inherit" gutterBottom align="center">
                             {post.title}
                         </Typography>
-                        <Typography variant="h5" color="inherit" paragraph align="center">
+                        <Typography variant="h6" component="p" color="inherit" align="center"
+                                    style={{fontFamily: "inherit", fontWeight: 400, maxWidth: 560, margin: "0 auto"}}>
                             {post.description}
                         </Typography>
                     </div>
