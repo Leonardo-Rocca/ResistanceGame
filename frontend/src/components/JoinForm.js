@@ -1,45 +1,53 @@
 import React from 'react';
-import InputLabel from "@material-ui/core/InputLabel/InputLabel";
-import Input from "@material-ui/core/Input/Input";
-import {Link} from "react-router-dom";
-import Button from "@material-ui/core/Button/Button";
-import {AdapterLink} from "./AdapterLink";
-import TextField from "@material-ui/core/TextField/TextField";
-import FormGroup from "@material-ui/core/FormGroup/FormGroup";
+import TextField from "@material-ui/core/TextField";
+import Typography from "@material-ui/core/Typography";
+import Button from "@material-ui/core/Button";
+import Box from "@material-ui/core/Box";
+import ActionButton, {useAction} from "./ActionButton";
 
-export default function (props) {
-    const inputName=React.createRef();
-    const inputGame=React.createRef();
-    const [disabled, setDisabled] = React.useState(true);
+// Unirse a una partida. Si se llega por el link de invitación (/join/:id),
+// el código ya viene cargado y el foco va directo al nombre.
+export default function JoinForm({gameId, onJoin, history}) {
+    const invited = !!gameId;
+    const [code, setCode] = React.useState(gameId || "");
+    const [name, setName] = React.useState("");
+    const [editCode, setEditCode] = React.useState(!invited);
+    const action = useAction();
 
-    function handleDisable() {
-        setDisabled((inputName.current && inputName.current.value==='')||(inputGame.current && inputGame.current.value===''));
-    }
+    const valid = code.trim() !== "" && name.trim() !== "";
+    const submit = (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        action.run(() => onJoin(name.trim(), code).then(err => {
+            if (!err) history.push("/waiting");
+            return err;
+        }));
+    };
 
-    return(
-    <div className="d-flex p-2 bd-highlight">
-        <h2> Unirse</h2>
-        <div style={{display: 'flex', flexDirection: 'column',}} className="d-flex flex-column bd-highlight mb-3">
-            <FormGroup >
-                <InputLabel htmlFor="game" required>Código de partida</InputLabel>
-            <TextField required id="game" aria-describedby="my-helper-text" name="game" defaultValue={props.gameId}
-                   inputRef={inputGame} onChange={handleDisable} placeholder="Ej: K7QX2"
-                   inputProps={{autoCapitalize: "characters", autoComplete: "off", spellCheck: false, maxLength: 10,
-                       style: {textTransform: "uppercase", letterSpacing: "0.15em"}}}/>
+    return <form onSubmit={submit} noValidate>
+        {invited && !editCode
+            ? <Box textAlign="center" mb={2}>
+                <Typography variant="overline" color="textSecondary">Te invitaron a la partida</Typography>
+                <Typography variant="h3" component="h1" style={{letterSpacing: "0.15em"}}>
+                    {code.toUpperCase()}
+                </Typography>
+                <Button size="small" onClick={() => setEditCode(true)}>¿Tenés otro código?</Button>
+            </Box>
+            : <>
+                <Typography variant="h4" component="h1" gutterBottom>Unirse a una partida</Typography>
+                <TextField id="game" label="Código de la partida" placeholder="Ej: K7QX2" value={code}
+                           onChange={e => setCode(e.target.value)} fullWidth margin="normal" required
+                           autoFocus={!invited}
+                           inputProps={{
+                               autoCapitalize: "characters", autoComplete: "off", spellCheck: false, maxLength: 10,
+                               style: {textTransform: "uppercase", letterSpacing: "0.15em"}
+                           }}/>
+            </>}
 
-            <InputLabel htmlFor="newNamet" required>Nombre del Jugador</InputLabel>
-            <TextField required id="newName" aria-describedby="my-helper-text" name="player"
-                   inputRef={inputName} onChange={handleDisable}/>
+        <TextField id="newName" label="Tu nombre" value={name} onChange={e => setName(e.target.value)}
+                   fullWidth margin="normal" required autoFocus={invited} autoComplete="nickname"
+                   helperText="Así te van a ver los demás jugadores." inputProps={{maxLength: 30}}/>
 
-            <br/>
-            <Button variant="contained" color="primary" to="/waiting" onClick={()=>{if(!disabled)
-                props.join(inputName.current.value,inputGame.current.value);}}
-                    component={AdapterLink} disabled={disabled}
-                    type="submit" className="btn btn-lg btn-primary">
-                Unirse
-            </Button>
-            </FormGroup>
-        </div>
-
-    </div>);
+        <ActionButton action={action} label="Unirse" type="submit" disabled={!valid}/>
+    </form>;
 }

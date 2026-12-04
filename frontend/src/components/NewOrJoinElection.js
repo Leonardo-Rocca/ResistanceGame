@@ -1,9 +1,9 @@
 import React from 'react';
 import {Link} from "react-router-dom";
-import Button from "@material-ui/core/Button/Button";
-import Box from "@material-ui/core/Box/Box";
+import Button from "@material-ui/core/Button";
+import Box from "@material-ui/core/Box";
 import MainFeaturedPost from "./MainImage";
-import Container from "@material-ui/core/Container/Container";
+import Container from "@material-ui/core/Container";
 import {CharactersInfo} from "./Navbar";
 
 

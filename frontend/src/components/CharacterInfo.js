@@ -2,18 +2,18 @@ import React from 'react';
 import {Link} from "react-router-dom";
 import DeleteIcon from '@material-ui/icons/Delete';
 import {makeStyles} from '@material-ui/core/styles';
-import List from "@material-ui/core/List/List";
-import ListItem from "@material-ui/core/ListItem/ListItem";
+import List from "@material-ui/core/List";
+import ListItem from "@material-ui/core/ListItem";
 import AccountCircleIcon from '@material-ui/icons/AccountCircle';
-import ListItemIcon from "@material-ui/core/ListItemIcon/ListItemIcon";
-import ListItemText from "@material-ui/core/ListItemText/ListItemText";
-import Divider from "@material-ui/core/Divider/Divider";
-import Card from "@material-ui/core/Card/Card";
-import CardMedia from "@material-ui/core/CardMedia/CardMedia";
-import CardContent from "@material-ui/core/CardContent/CardContent";
-import Typography from "@material-ui/core/Typography/Typography";
+import ListItemIcon from "@material-ui/core/ListItemIcon";
+import ListItemText from "@material-ui/core/ListItemText";
+import Divider from "@material-ui/core/Divider";
+import Card from "@material-ui/core/Card";
+import CardMedia from "@material-ui/core/CardMedia";
+import CardContent from "@material-ui/core/CardContent";
+import Typography from "@material-ui/core/Typography";
 import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
-import CardHeader from "@material-ui/core/CardHeader/CardHeader";
+import CardHeader from "@material-ui/core/CardHeader";
 import BeenhereIcon from '@material-ui/icons/Beenhere';
 import WhatshotIcon from '@material-ui/icons/Whatshot';
 import RED from '@material-ui/core/colors/red';
@@ -42,7 +42,7 @@ icon: {
 export default function (props) {
     const classes = useStyles();
 
-    let characterInfo=props.characterInfo;console.log(characterInfo)
+    let characterInfo=props.state.characterInfo;
     const hasInfo = characterInfo && characterInfo.Info;
 
     if (!hasInfo) return <div>Partida no empezada</div>;
@@ -127,7 +127,7 @@ export default function (props) {
 
 
             <footer >
-                <Link to="/" onClick={props.start}>
+                <Link to="/" onClick={props.onLeave}>
                     Terminar partida  <DeleteIcon className={classes.icon}/>
                 </Link>
             </footer>

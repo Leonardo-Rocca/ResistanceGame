@@ -10,9 +10,9 @@ import Avatar from '@material-ui/core/Avatar';
 import {getSource, charactersForConfiguration, allDescriptions, getGoodOrEvil, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor} from "./CharacterInfo";
-import ListItemIcon from "@material-ui/core/ListItemIcon/ListItemIcon";
-import BeenhereIcon from "@material-ui/core/SvgIcon/SvgIcon";
-import Divider from "@material-ui/core/Divider/Divider";
+import ListItemIcon from "@material-ui/core/ListItemIcon";
+import BeenhereIcon from "@material-ui/core/SvgIcon";
+import Divider from "@material-ui/core/Divider";
 import {Collapse} from "@material-ui/core";
 
 const useStyles = makeStyles((theme: Theme) =>

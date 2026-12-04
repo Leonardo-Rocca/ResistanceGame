@@ -1,12 +1,11 @@
 import React from 'react';
-import InputLabel from "@material-ui/core/InputLabel/InputLabel";
-import Button from "@material-ui/core/Button/Button";
-import Box from "@material-ui/core/Box/Box";
-import TextField from "@material-ui/core/TextField/TextField";
-import MenuItem from "@material-ui/core/MenuItem/MenuItem";
-import Typography from "@material-ui/core/Typography/Typography";
-import Chip from "@material-ui/core/Chip/Chip";
-import {AdapterLink} from "./AdapterLink";
+import Button from "@material-ui/core/Button";
+import Box from "@material-ui/core/Box";
+import TextField from "@material-ui/core/TextField";
+import MenuItem from "@material-ui/core/MenuItem";
+import Typography from "@material-ui/core/Typography";
+import Chip from "@material-ui/core/Chip";
+import ActionButton, {useAction} from "./ActionButton";
 import SelectConfigurationList from "./SelectConfigurationList";
 import {allDescriptions} from "../model/constants";
 import {
@@ -53,7 +52,7 @@ function SetupSummary({players, roles}) {
         <TeamChips label={`Malos (${setup.size.evil})`} color={evilColor} roles={setup.evil}
                    fillers={setup.minions} fillerRole="MINION"/>
         {setup.error && <Typography variant="body2" color="error">{setup.error}</Typography>}
-        {warnings.map(w => <Typography key={w} variant="caption" color="textSecondary" display="block">⚠️ {w}</Typography>)}
+        {warnings.map(w => <Typography key={w} variant="caption" color="textSecondary" display="block"><span role="img" aria-label="Atención">⚠️</span> {w}</Typography>)}
         <Box mt={2}>
             <Typography variant="body2"><b>Jugadores por misión</b></Typography>
             <MissionTable players={players}/>
@@ -65,6 +64,7 @@ export default function NewGameForm(props) {
     const [players, setPlayers] = React.useState(DEFAULT_PLAYERS);
     const [selection, setSelection] = React.useState(selectionFor(RECOMMENDED_ROLES[DEFAULT_PLAYERS]));
     const [name, setName] = React.useState("");
+    const action = useAction();
 
     const roles = selection.filter(s => s.quantity > 0).map(s => s.character);
     const recommended = RECOMMENDED_ROLES[players];
@@ -75,14 +75,22 @@ export default function NewGameForm(props) {
         setSelection(selectionFor(RECOMMENDED_ROLES[n]));
     };
 
-    const start = () => props.onCreate(name, {roles});
+    const valid = name.trim() !== '' && !setup.error;
+    const submit = (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        action.run(() => props.onCreate(name.trim(), {roles}, players).then(err => {
+            if (!err) props.history.push("/newGame");
+            return err;
+        }));
+    };
 
     return (
-        <div className="d-flex p-2 bd-highlight">
-            <h2>Nueva partida</h2>
-            <div style={{display: 'flex', flexDirection: 'column'}} className="d-flex flex-column bd-highlight mb-3">
-                <InputLabel required htmlFor="newName">Nombre del jugador</InputLabel>
-                <TextField required id="newName" name="player" value={name}
+        <form onSubmit={submit} noValidate>
+            <Typography variant="h4" component="h1" gutterBottom>Nueva partida</Typography>
+            <div style={{display: 'flex', flexDirection: 'column'}}>
+                <TextField required id="newName" label="Tu nombre" value={name} autoFocus fullWidth
+                           autoComplete="nickname" inputProps={{maxLength: 30}}
                            onChange={e => setName(e.target.value)}/>
 
                 <Box mt={3}>
@@ -105,11 +113,7 @@ export default function NewGameForm(props) {
 
                 <SetupSummary players={players} roles={roles}/>
 
-                <Button variant="contained" color="primary" to="/newGame" onClick={start}
-                        component={AdapterLink} disabled={name.trim() === '' || !!setup.error}
-                        type="submit" className="btn btn-lg btn-primary">
-                    Crear
-                </Button>
+                <ActionButton action={action} label="Crear partida" type="submit" disabled={!valid}/>
             </div>
-        </div>);
+        </form>);
 }

@@ -6,7 +6,7 @@ import {createMuiTheme} from "@material-ui/core";
 import {Game} from "./components/Game";
 import Navbar from "./components/Navbar";
 import {BrowserRouter as Router} from "react-router-dom";
-import Button from "@material-ui/core/Button/Button";
+import Button from "@material-ui/core/Button";
 import { withTheme } from '@material-ui/core/styles';
 import MainPanel from "./MainPanel";
 
