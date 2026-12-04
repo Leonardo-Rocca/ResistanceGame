@@ -57,9 +57,14 @@ export function MissionTable({players}) {
                 </TableRow>)}
             </TableBody>
         </Table>
-        <Typography variant="caption" color="textSecondary">
-            * Con 7 o más jugadores, la 4ª misión solo fracasa si hay dos cartas de fracaso.
-        </Typography>
+        {/* La nota solo aplica si alguna fila tiene la misión de dos fracasos;
+            con una sola fila (el formulario de nueva partida) ya no hace falta
+            aclarar desde cuántos jugadores. */}
+        {rows.some(n => needsTwoFails(n, 3)) && <Typography variant="caption" color="textSecondary">
+            {players
+                ? "* La 4ª misión solo fracasa si hay dos cartas de fracaso."
+                : "* Con 7 o más jugadores, la 4ª misión solo fracasa si hay dos cartas de fracaso."}
+        </Typography>}
     </div>;
 }
 
