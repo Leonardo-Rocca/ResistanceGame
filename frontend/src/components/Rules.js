@@ -31,11 +31,16 @@ export function MissionTable({players}) {
         <Table size="small">
             <TableHead>
                 <TableRow>
-                    <TableCell style={cell}>Jugadores</TableCell>
-                    <TableCell style={cell}>
+                    <TableCell style={cell} rowSpan={2}>Jugadores</TableCell>
+                    <TableCell style={cell} rowSpan={2}>
                         <span style={{color: goodColor}}>Buenos</span> / <span style={{color: evilColor}}>Malos</span>
                     </TableCell>
-                    {[1, 2, 3, 4, 5].map(m => <TableCell key={m} style={cell}>M{m}</TableCell>)}
+                    <TableCell style={{...cell, borderBottom: "none", paddingBottom: 0}} colSpan={5}>
+                        Integrantes de cada misión
+                    </TableCell>
+                </TableRow>
+                <TableRow>
+                    {[1, 2, 3, 4, 5].map(m => <TableCell key={m} style={cell}>{m}ª</TableCell>)}
                 </TableRow>
             </TableHead>
             <TableBody>
