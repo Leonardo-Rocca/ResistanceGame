@@ -13,8 +13,8 @@ import {apiRequest, errorMessage} from "../model/errors";
 export const APP_STATE = 'APP_STATE';
 
 // Estado del jugador en este navegador, guardado en localStorage para
-// sobrevivir a recargas: {player, game, token, plannedPlayers, characterInfo}.
-const EMPTY_STATE = {player: '', game: '', token: '', plannedPlayers: null, characterInfo: null};
+// sobrevivir a recargas: {player, game, token, mode, plannedPlayers, characterInfo}.
+const EMPTY_STATE = {player: '', game: '', token: '', mode: 'roles', plannedPlayers: null, characterInfo: null};
 
 function loadState() {
     try {
@@ -43,7 +43,7 @@ export function Game() {
     const createGame = (name, config, plannedPlayers) =>
         apiRequest(GameClient(name).createGame(config)).then(r => {
             if (r.error) return errorMessage(r);
-            setState({...EMPTY_STATE, player: name, game: r.data.ID, token: r.data.Token, plannedPlayers});
+            setState({...EMPTY_STATE, player: name, game: r.data.ID, token: r.data.Token, mode: r.data.Mode, plannedPlayers});
             return null;
         });
 
@@ -51,7 +51,7 @@ export function Game() {
         const game = rawCode.trim().toUpperCase();
         return apiRequest(GameClient(name).joinGame(game)).then(r => {
             if (r.error) return errorMessage(r);
-            setState({...EMPTY_STATE, player: name, game, token: r.data.Token});
+            setState({...EMPTY_STATE, player: name, game, token: r.data.Token, mode: r.data.Mode});
             return null;
         });
     };

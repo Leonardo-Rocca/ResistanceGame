@@ -84,6 +84,7 @@ export default function WaitingRoom({state, getGame, onStart, onLoadCharacter, h
         <Box textAlign="center" mb={2}>
             <Typography variant="overline" color="textSecondary">Código de la partida</Typography>
             <Typography variant="h3" component="h1" style={{letterSpacing: "0.15em"}}>{state.game}</Typography>
+            {game && <Chip size="small" label={game.Mode === "full" ? "Partida completa: se juega en la app" : "Solo reparto de roles"}/>}
         </Box>
 
         {isAdmin && !game.Started && <ShareGame game={state.game}/>}

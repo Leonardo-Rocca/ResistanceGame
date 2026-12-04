@@ -5,6 +5,9 @@ import TextField from "@material-ui/core/TextField";
 import MenuItem from "@material-ui/core/MenuItem";
 import Typography from "@material-ui/core/Typography";
 import Chip from "@material-ui/core/Chip";
+import ButtonBase from "@material-ui/core/ButtonBase";
+import StyleIcon from "@material-ui/icons/Style";
+import FortIcon from "@material-ui/icons/AccountBalance";
 import ActionButton, {useAction} from "./ActionButton";
 import SelectConfigurationList from "./SelectConfigurationList";
 import {allDescriptions} from "../model/constants";
@@ -17,7 +20,7 @@ import {
     SPECIAL_ROLES
 } from "../model/rules";
 import {MissionTable} from "./Rules";
-import {evilColor, goodColor} from "../theme";
+import {evilColor, goodColor, m3} from "../theme";
 
 const DEFAULT_PLAYERS = 5;
 
@@ -60,7 +63,29 @@ function SetupSummary({players, roles}) {
     </Box>;
 }
 
+export const MODES = [
+    {value: "roles", title: "Solo repartir roles", icon: StyleIcon,
+        description: "Tenés el juego de mesa: la app solo reparte los roles."},
+    {value: "full", title: "Partida completa", icon: FortIcon,
+        description: "Sin tablero: misiones, líder y votos secretos en la app."},
+];
+
+function ModeOption({mode, selected, onSelect}) {
+    const Icon = mode.icon;
+    return <ButtonBase focusRipple onClick={onSelect} role="radio" aria-checked={selected}
+                       style={{flex: 1, borderRadius: 12, textAlign: "left", alignItems: "stretch"}}>
+        <Box p={1.5} width="100%" borderRadius={12} border={selected ? 2 : 1}
+             borderColor={selected ? "primary.main" : "divider"}
+             style={{backgroundColor: selected ? m3.secondaryContainer : "transparent"}}>
+            <Icon color={selected ? "primary" : "action"}/>
+            <Typography variant="subtitle2" style={{fontWeight: 600}}>{mode.title}</Typography>
+            <Typography variant="caption" color="textSecondary" component="p">{mode.description}</Typography>
+        </Box>
+    </ButtonBase>;
+}
+
 export default function NewGameForm(props) {
+    const [mode, setMode] = React.useState("roles");
     const [players, setPlayers] = React.useState(DEFAULT_PLAYERS);
     const [selection, setSelection] = React.useState(selectionFor(RECOMMENDED_ROLES[DEFAULT_PLAYERS]));
     const [name, setName] = React.useState("");
@@ -79,7 +104,7 @@ export default function NewGameForm(props) {
     const submit = (e) => {
         e.preventDefault();
         if (!valid) return;
-        action.run(() => props.onCreate(name.trim(), {roles}, players).then(err => {
+        action.run(() => props.onCreate(name.trim(), {roles, mode}, players).then(err => {
             if (!err) props.history.push("/newGame");
             return err;
         }));
@@ -92,6 +117,12 @@ export default function NewGameForm(props) {
                 <TextField required id="newName" label="Tu nombre" value={name} autoFocus fullWidth
                            autoComplete="nickname" inputProps={{maxLength: 30}}
                            onChange={e => setName(e.target.value)}/>
+
+                <Box mt={3} display="flex" role="radiogroup" aria-label="Modo de juego">
+                    {MODES.map((m, i) => <Box key={m.value} display="flex" flex={1} ml={i ? 1 : 0}>
+                        <ModeOption mode={m} selected={mode === m.value} onSelect={() => setMode(m.value)}/>
+                    </Box>)}
+                </Box>
 
                 <Box mt={3}>
                     <TextField select fullWidth id="players" label="Cantidad de jugadores" value={players}
