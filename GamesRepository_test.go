@@ -17,7 +17,7 @@ func newTestRepo() *GamesRepository {
 // y devuelve su ID junto con el token de cada jugador.
 func startedGame(t *testing.T, repo *GamesRepository, admin string, players ...string) (string, map[string]string) {
 	t.Helper()
-	created := repo.CreateGame(admin, nil)
+	created := repo.CreateGame(admin, nil, ModeRoles)
 	tokens := map[string]string{admin: created.Token}
 	for _, name := range players {
 		joined, err := repo.AddPlayer(created.ID, name)
@@ -79,7 +79,7 @@ func TestCharacterRequiresOwnToken(t *testing.T) {
 
 func TestOnlyAdminCanStart(t *testing.T) {
 	repo := newTestRepo()
-	created := repo.CreateGame("admin", nil)
+	created := repo.CreateGame("admin", nil, ModeRoles)
 	joined, _ := repo.AddPlayer(created.ID, "a")
 	for _, name := range []string{"b", "c", "d"} {
 		repo.AddPlayer(created.ID, name)
@@ -98,7 +98,7 @@ func TestOnlyAdminCanStart(t *testing.T) {
 
 func TestDuplicateNamesRejected(t *testing.T) {
 	repo := newTestRepo()
-	created := repo.CreateGame("ana", nil)
+	created := repo.CreateGame("ana", nil, ModeRoles)
 
 	if _, err := repo.AddPlayer(created.ID, "ana"); !errors.Is(err, ErrNameTaken) {
 		t.Errorf("expected ErrNameTaken for admin's name, got %v", err)
@@ -111,8 +111,8 @@ func TestDuplicateNamesRejected(t *testing.T) {
 
 func TestRemoveInactive(t *testing.T) {
 	repo := newTestRepo()
-	oldID := repo.CreateGame("old", nil).ID
-	activeID := repo.CreateGame("active", nil).ID
+	oldID := repo.CreateGame("old", nil, ModeRoles).ID
+	activeID := repo.CreateGame("active", nil, ModeRoles).ID
 
 	repo.games[oldID].lastActivity = time.Now().Add(-3 * time.Hour)
 	repo.games[activeID].lastActivity = time.Now().Add(-3 * time.Hour)
@@ -137,7 +137,7 @@ var codePattern = regexp.MustCompile("^[" + codeAlphabet + "]{5}$")
 func TestGameCodeFormat(t *testing.T) {
 	repo := newTestRepo()
 	for i := 0; i < 1000; i++ {
-		code := repo.CreateGame("admin", nil).ID
+		code := repo.CreateGame("admin", nil, ModeRoles).ID
 		if !codePattern.MatchString(code) {
 			t.Fatalf("unexpected code format: %q", code)
 		}
@@ -148,7 +148,7 @@ func TestGameCodesNeverRepeat(t *testing.T) {
 	repo := newTestRepo()
 	seen := make(map[string]bool)
 	for i := 0; i < 50000; i++ {
-		code := repo.CreateGame("admin", nil).ID
+		code := repo.CreateGame("admin", nil, ModeRoles).ID
 		if seen[code] {
 			t.Fatalf("code %q issued twice", code)
 		}
@@ -158,7 +158,7 @@ func TestGameCodesNeverRepeat(t *testing.T) {
 
 func TestCodesOfDeletedGamesAreNotReused(t *testing.T) {
 	repo := newTestRepo()
-	old := repo.CreateGame("old", nil).ID
+	old := repo.CreateGame("old", nil, ModeRoles).ID
 	repo.games[old].lastActivity = time.Now().Add(-3 * time.Hour)
 	repo.RemoveInactive(time.Now().Add(-2 * time.Hour))
 
@@ -182,7 +182,7 @@ func TestCodeGrowsWhenSpaceIsCrowded(t *testing.T) {
 
 func TestLookupIsCaseAndSpaceInsensitive(t *testing.T) {
 	repo := newTestRepo()
-	code := repo.CreateGame("admin", nil).ID
+	code := repo.CreateGame("admin", nil, ModeRoles).ID
 	if _, err := repo.GetGame("  " + strings.ToLower(code) + " "); err != nil {
 		t.Errorf("lookup with lowercase/spaces failed: %v", err)
 	}

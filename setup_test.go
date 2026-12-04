@@ -88,7 +88,7 @@ func TestParseRoles(t *testing.T) {
 
 func TestStartGameUsesChosenRolesAndValidatesCount(t *testing.T) {
 	repo := newTestRepo()
-	created := repo.CreateGame("admin", []Character{MERLIN, ASSASSIN, MORGANA, MORDRED})
+	created := repo.CreateGame("admin", []Character{MERLIN, ASSASSIN, MORGANA, MORDRED}, ModeRoles)
 	for _, name := range []string{"a", "b", "c"} {
 		repo.AddPlayer(created.ID, name)
 	}

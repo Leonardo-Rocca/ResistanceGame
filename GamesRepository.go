@@ -18,6 +18,7 @@ type Game struct {
 	Admin        Player
 	Players      []Player
 	Characters   []CharacterInfo
+	Mode         Mode
 	lastActivity time.Time
 	// tokens guarda el token secreto de cada jugador (nombre → token). Nunca
 	// se serializa: el jugador lo recibe solo al crear o unirse a la partida.
@@ -25,6 +26,9 @@ type Game struct {
 	// roles son los roles especiales que eligió el admin (nil = configuración
 	// recomendada). Ver BuildRoleList.
 	roles []Character
+	// board es el tablero en el modo "partida completa" (ver board.go). Es
+	// nil hasta que empieza la partida y siempre en el modo "solo roles".
+	board *board
 }
 
 // GameView es lo que ve un jugador de la partida. No incluye los personajes:
@@ -34,6 +38,8 @@ type GameView struct {
 	Admin   Player
 	Players []Player
 	Started bool
+	Mode    Mode
+	Board   *BoardView `json:",omitempty"`
 }
 
 // JoinResult es lo que recibe quien crea o se une a una partida: el estado
@@ -174,7 +180,10 @@ func (repo *GamesRepository) GetGame(gameID string) (GameView, error) {
 	return game.view(), nil
 }
 
-func (repo *GamesRepository) CreateGame(adminName string, roles []Character) JoinResult {
+func (repo *GamesRepository) CreateGame(adminName string, roles []Character, mode Mode) JoinResult {
+	if mode != ModeFull {
+		mode = ModeRoles
+	}
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
@@ -185,6 +194,7 @@ func (repo *GamesRepository) CreateGame(adminName string, roles []Character) Joi
 		lastActivity: time.Now(),
 		tokens:       make(map[string]string),
 		roles:        roles,
+		Mode:         mode,
 	}
 	repo.games[game.ID] = game
 	return JoinResult{GameView: game.view(), Token: game.issueToken(adminName)}
@@ -233,6 +243,9 @@ func (repo *GamesRepository) StartGame(gameID string, token string) (CharacterIn
 			return CharacterInfo{}, err
 		}
 		game.assignCharacters(roles)
+		if game.Mode == ModeFull {
+			game.board = newBoard(game.seatOrder(), rand.Intn(len(roles)))
+		}
 		repo.publish(game)
 	}
 	return game.characterOf(game.Admin.Name)
@@ -322,7 +335,19 @@ func (game *Game) view() GameView {
 		Admin:   game.Admin,
 		Players: append([]Player{}, game.Players...),
 		Started: len(game.Characters) > 0,
+		Mode:    game.Mode,
+		Board:   game.boardView(),
 	}
+}
+
+// seatOrder es el orden de la mesa: el admin y después los jugadores en el
+// orden en que se unieron (es el orden en que los muestra la sala de espera).
+func (game *Game) seatOrder() []string {
+	order := []string{game.Admin.Name}
+	for _, p := range game.Players {
+		order = append(order, p.Name)
+	}
+	return order
 }
 
 // "SERVANT" // :)

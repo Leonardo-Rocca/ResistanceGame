@@ -28,7 +28,7 @@ func receive(t *testing.T, updates <-chan GameView) GameView {
 
 func TestSubscribeReceivesInitialStateAndChanges(t *testing.T) {
 	repo := newTestRepo()
-	created := repo.CreateGame("admin", nil)
+	created := repo.CreateGame("admin", nil, ModeRoles)
 
 	updates, unsubscribe, err := repo.Subscribe(created.ID)
 	if err != nil {
@@ -67,7 +67,7 @@ func TestSubscribeUnknownGame(t *testing.T) {
 
 func TestRemovedGameClosesSubscribers(t *testing.T) {
 	repo := newTestRepo()
-	id := repo.CreateGame("admin", nil).ID
+	id := repo.CreateGame("admin", nil, ModeRoles).ID
 	updates, unsubscribe, _ := repo.Subscribe(id)
 	receive(t, updates)
 
@@ -89,7 +89,7 @@ func TestEventsEndpointStreamsUpdates(t *testing.T) {
 	server := httptest.NewServer(router)
 	defer server.Close()
 
-	id := repo.CreateGame("admin", nil).ID
+	id := repo.CreateGame("admin", nil, ModeRoles).ID
 
 	resp, err := http.Get(server.URL + "/games/" + id + "/events")
 	if err != nil {

@@ -84,8 +84,10 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 	router.POST("/game/players/:name", func(c *gin.Context) {
 		// Body opcional: {"roles": ["MERLIN", "ASSASSIN", ...]}. Sin "roles" se
 		// usa la configuración recomendada para la cantidad de jugadores.
+		// "mode": "roles" (default) o "full" (la app lleva el tablero).
 		var body struct {
 			Roles *[]string `json:"roles"`
+			Mode  Mode      `json:"mode"`
 		}
 		if c.Request.ContentLength != 0 {
 			if err := c.ShouldBindJSON(&body); err != nil {
@@ -102,7 +104,7 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 			}
 			roles = parsed
 		}
-		ok(c, repo.CreateGame(c.Param("name"), roles))
+		ok(c, repo.CreateGame(c.Param("name"), roles, body.Mode))
 	})
 
 	router.POST("/Games/:id/players/:name", func(c *gin.Context) {
@@ -129,6 +131,56 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 		respond(c, game, err)
 	})
 
+	// Tablero del modo "partida completa" (ver board.go). Todas requieren el
+	// token del jugador de la URL y devuelven el GameView actualizado.
+	router.POST("/games/:id/players/:name/team", func(c *gin.Context) {
+		var body struct {
+			Team []string `json:"team"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			fail(c, http.StatusBadRequest, "invalid body")
+			return
+		}
+		game, err := repo.ProposeTeam(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), body.Team)
+		respond(c, game, err)
+	})
+
+	router.POST("/games/:id/players/:name/team-vote", func(c *gin.Context) {
+		var body struct {
+			Approved *bool `json:"approved"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil || body.Approved == nil {
+			fail(c, http.StatusBadRequest, "invalid body")
+			return
+		}
+		game, err := repo.RecordTeamVote(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), *body.Approved)
+		respond(c, game, err)
+	})
+
+	router.POST("/games/:id/players/:name/mission-vote", func(c *gin.Context) {
+		var body struct {
+			Success *bool `json:"success"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil || body.Success == nil {
+			fail(c, http.StatusBadRequest, "invalid body")
+			return
+		}
+		game, err := repo.VoteMission(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), *body.Success)
+		respond(c, game, err)
+	})
+
+	router.POST("/games/:id/players/:name/assassinate", func(c *gin.Context) {
+		var body struct {
+			Target string `json:"target"`
+		}
+		if err := c.ShouldBindJSON(&body); err != nil {
+			fail(c, http.StatusBadRequest, "invalid body")
+			return
+		}
+		game, err := repo.Assassinate(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), body.Target)
+		respond(c, game, err)
+	})
+
 	// Stream SSE con el estado de la partida (ver events.go).
 	router.GET("/games/:id/events", gameEvents(repo))
 }
@@ -142,8 +194,13 @@ func respond(c *gin.Context, data interface{}, err error) {
 		c.JSON(http.StatusConflict, gin.H{"status": http.StatusConflict, "error": "invalid role setup", "setup": setupErr})
 	case errors.Is(err, ErrGameNotFound), errors.Is(err, ErrPlayerNotFound):
 		fail(c, http.StatusNotFound, err.Error())
-	case errors.Is(err, ErrInvalidToken):
+	case errors.Is(err, ErrInvalidToken), errors.Is(err, ErrNotYourTurn):
 		fail(c, http.StatusForbidden, err.Error())
+	case errors.Is(err, ErrInvalidTeam), errors.Is(err, ErrInvalidTarget):
+		fail(c, http.StatusBadRequest, err.Error())
+	case errors.Is(err, ErrWrongMode), errors.Is(err, ErrWrongPhase), errors.Is(err, ErrAlreadyVoted),
+		errors.Is(err, ErrLoyalMustSucceed):
+		fail(c, http.StatusConflict, err.Error())
 	case errors.Is(err, ErrTooManyPlayers), errors.Is(err, ErrGameAlreadyStarted), errors.Is(err, ErrNameTaken),
 		errors.Is(err, ErrNotEnoughPlayers):
 		fail(c, http.StatusConflict, err.Error())
