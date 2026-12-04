@@ -49,6 +49,7 @@ func main() {
 	repo := GetGamesRepository()
 	repo.StartCleanup(CLEANUP_EVERY, GAME_TTL)
 
+	router.Use(cacheHeaders)
 	router.LoadHTMLGlob(BUILD_DIR + "/*.html")
 	router.Static("/static", BUILD_DIR+"/static")
 
@@ -194,6 +195,28 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 
 	// Stream SSE con el estado de la partida (ver events.go).
 	router.GET("/games/:id/events", gameEvents(repo))
+}
+
+// cacheHeaders define cuánto puede guardar el navegador cada archivo del
+// frontend. Lo de /static lleva un hash en el nombre (cambia con cada build),
+// así que se guarda un año. Los archivos sueltos de public/ (portada, íconos,
+// imagen para compartir) tienen nombre fijo: una semana. El HTML y la API se
+// revalidan siempre, para que un deploy se vea enseguida.
+func cacheHeaders(c *gin.Context) {
+	path := c.Request.URL.Path
+	switch {
+	case strings.HasPrefix(path, "/static/"):
+		c.Header("Cache-Control", "public, max-age=31536000, immutable")
+	case strings.Contains(filepath.Base(path), "."):
+		if strings.HasSuffix(path, ".html") || strings.HasSuffix(path, ".json") || strings.HasSuffix(path, ".js") {
+			c.Header("Cache-Control", "no-cache") // manifest, service worker, verificación de Google
+		} else {
+			c.Header("Cache-Control", "public, max-age=604800")
+		}
+	default:
+		c.Header("Cache-Control", "no-cache") // páginas (index.html) y API
+	}
+	c.Next()
 }
 
 func respond(c *gin.Context, data interface{}, err error) {

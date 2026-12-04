@@ -7,7 +7,7 @@ import ListItemText from '@material-ui/core/ListItemText';
 import ListItemAvatar from '@material-ui/core/ListItemAvatar';
 import Checkbox from '@material-ui/core/Checkbox';
 import Avatar from '@material-ui/core/Avatar';
-import {getSource, getGoodOrEvil, GOOD_TEAM} from "../model/constants";
+import {getThumb, getGoodOrEvil, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor} from "../theme";
 import {Collapse} from "@material-ui/core";
@@ -67,7 +67,7 @@ export default function SelectConfigurationList({selection,setSelection}:{select
         <ListItemAvatar  style={{color:(isGood?goodColor:evilColor)}}>
             <Avatar
                 alt={roleName(character)}
-        src={getSource(character)}
+        src={getThumb(character)}
         />
         </ListItemAvatar>
         <ListItemText id={labelId} primary={roleName(character)} />

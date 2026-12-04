@@ -19,7 +19,6 @@ import HelpIcon from '@material-ui/icons/HelpOutline';
 import MainFeaturedPost from "./MainImage";
 import RulesDialog, {MissionTable, RoleList} from "./Rules";
 import {BoardMock, CharacterMock, RoomMock} from "./landing/Mockups";
-import castle from "../images/castle.jpeg";
 import {m3} from "../theme";
 
 // Landing: qué es la app, cómo funciona (con las pantallas recreadas), los
@@ -178,7 +177,6 @@ export default function NewOrJoinGame() {
         <MainFeaturedPost post={{
             title: "Jugá Avalon con el celular",
             description: "Roles secretos, misiones y votos para La Resistencia: Avalon. Gratis, sin registro y sin instalar nada.",
-            image: castle,
         }}/>
 
         <Container maxWidth="sm">

@@ -27,9 +27,18 @@
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
 
+    <!-- Portada de la landing (el LCP): se pide antes de que cargue la app.
+         Los navegadores sin AVIF ignoran este preload y usan el JPEG. -->
+    <link rel="preload" as="image" type="image/avif" fetchpriority="high"
+          imagesrcset="%PUBLIC_URL%/hero-800.avif 800w, %PUBLIC_URL%/hero-1376.avif 1376w" imagesizes="100vw" />
+
+    <!-- Cinzel sin bloquear el primer render: se carga como print y pasa a
+         all al terminar (display=swap muestra la fuente del sistema mientras). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet"
+          media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet" /></noscript>
 
     <link rel="canonical" href="https://resistancegame.onrender.com/" />
     <script type="application/ld+json">

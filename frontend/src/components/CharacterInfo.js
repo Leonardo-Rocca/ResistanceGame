@@ -98,7 +98,7 @@ function Revealed({characterInfo, me, onHide}) {
         </Box>
 
         <Box display="flex" mt={2}>
-            <img src={getSource(character)} alt={roleName(character)}
+            <img src={getSource(character)} alt={roleName(character)} width={120} height={170}
                  style={{width: 120, height: 170, objectFit: "cover", borderRadius: 8, flexShrink: 0}}/>
             <Box ml={2}>
                 <Typography variant="h4" component={h2} style={{color}}>{roleName(character)}</Typography>

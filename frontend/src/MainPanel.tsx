@@ -6,7 +6,9 @@ import Footer from "./components/Footer";
 export default function MainPanel() {
     return <div>
         <Navbar/>
-        <Game/>
+        <main>
+            <Game/>
+        </main>
         <Footer/>
     </div>;
 }

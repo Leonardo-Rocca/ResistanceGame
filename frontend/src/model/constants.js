@@ -6,6 +6,14 @@ import morgana from "../images/MORGANA.jpeg";
 import percival from "../images/PERCIVAL.jpeg";
 import mordred from "../images/MORDRED.jpeg";
 import oberon from "../images/OBERON.jpeg";
+import servantThumb from "../images/thumbs/SERVANT.jpeg";
+import minionThumb from "../images/thumbs/MINION.jpeg";
+import merlinThumb from "../images/thumbs/MERLIN.jpeg";
+import assassinThumb from "../images/thumbs/ASSASSIN.jpeg";
+import morganaThumb from "../images/thumbs/MORGANA.jpeg";
+import percivalThumb from "../images/thumbs/PERCIVAL.jpeg";
+import mordredThumb from "../images/thumbs/MORDRED.jpeg";
+import oberonThumb from "../images/thumbs/OBERON.jpeg";
 
 const characterDesciptions = new Map();
 const SERVANT = "SERVANT";
@@ -30,8 +38,16 @@ characterDesciptions.set(OBERON, "Es del mal, pero no conoce a los otros malos y
 
 export const charactersForConfiguration = [SERVANT, MINION, MERLIN, ASSASSIN, MORGANA, PERCIVAL, MORDRED, OBERON ];
 
+// Retrato de la carta (360px de ancho, para la pantalla del personaje).
 export function getSource(character) {
     const sources = {'SERVANT':servant,'MINION':minion,'MERLIN':merlin,'ASSASSIN':assassin,'MORGANA':morgana,'PERCIVAL':percival,'MORDRED':mordred,'OBERON':oberon};
+    return sources[character.toUpperCase()];
+}
+
+// Miniatura (96px) para los avatares redondos: el retrato entero pesa ~8 veces más.
+export function getThumb(character) {
+    const sources = {'SERVANT':servantThumb,'MINION':minionThumb,'MERLIN':merlinThumb,'ASSASSIN':assassinThumb,
+        'MORGANA':morganaThumb,'PERCIVAL':percivalThumb,'MORDRED':mordredThumb,'OBERON':oberonThumb};
     return sources[character.toUpperCase()];
 }
 

@@ -20,7 +20,7 @@ import ThumbUpIcon from '@material-ui/icons/ThumbUp';
 import ThumbDownIcon from '@material-ui/icons/ThumbDown';
 import ActionButton, {useAction} from "./ActionButton";
 import useLiveGame from "../model/useLiveGame";
-import {getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
+import {getGoodOrEvil, getThumb, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
 import {evilColor, goodColor, liveColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
@@ -270,7 +270,7 @@ function Finished({board, me, onLeave, endActions}) {
             {board.Order.map(name => {
                 const role = board.Roles[name];
                 return <ListItem key={name}>
-                    <ListItemAvatar><Avatar alt={roleName(role)} src={getSource(role)}/></ListItemAvatar>
+                    <ListItemAvatar><Avatar alt={roleName(role)} src={getThumb(role)}/></ListItemAvatar>
                     <ListItemText primary={<Name name={name} me={me}/>}
                                   secondary={<span style={{color: teamColor(role), fontWeight: 600}}>{roleName(role)}</span>}/>
                 </ListItem>;

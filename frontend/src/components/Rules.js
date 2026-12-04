@@ -18,7 +18,7 @@ import ListItemAvatar from "@material-ui/core/ListItemAvatar";
 import ListItemText from "@material-ui/core/ListItemText";
 import Avatar from "@material-ui/core/Avatar";
 import {MISSION_TEAM_SIZES, needsTwoFails, PLAYER_COUNTS, roleName, RULES_URL, TEAM_SIZES} from "../model/rules";
-import {allDescriptions, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
+import {allDescriptions, getGoodOrEvil, getThumb, GOOD_TEAM} from "../model/constants";
 import {evilColor, goodColor} from "../theme";
 
 const cell = {padding: "6px 8px", textAlign: "center"};
@@ -70,7 +70,7 @@ export function RoleList() {
             const color = getGoodOrEvil(character) === GOOD_TEAM ? goodColor : evilColor;
             return <ListItem key={character} alignItems="flex-start" disableGutters>
                 <ListItemAvatar>
-                    <Avatar alt={roleName(character)} src={getSource(character)}/>
+                    <Avatar alt={roleName(character)} src={getThumb(character)}/>
                 </ListItemAvatar>
                 <ListItemText primaryTypographyProps={{component: "h3"}}
                               primary={<span style={{color, fontWeight: 600}}>{roleName(character)}</span>}
