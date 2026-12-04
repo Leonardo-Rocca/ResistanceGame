@@ -19,6 +19,11 @@ export default function GameClient(playerName, token) {
 
         getGame: (game) => myFetch(host + '/games/' + encodeURIComponent(game) + '/players/' + playerName, 'GET'),
 
+        // Acciones del tablero (modo "partida completa"): team, team-vote,
+        // mission-vote y assassinate.
+        boardAction: (game, action, body) => myFetch(host + '/games/' + encodeURIComponent(game) + '/players/'
+            + encodeURIComponent(playerName) + '/' + action, 'POST', body, token),
+
         startGame(id) {
             return myFetch(host + '/startGame/' + encodeURIComponent(id), 'POST', {}, token) //JSON.stringify(playerName),
         }

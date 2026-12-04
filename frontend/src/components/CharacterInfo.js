@@ -139,6 +139,12 @@ export default function CharacterInfo({state, onLeave, history}) {
             ? <Revealed characterInfo={characterInfo} me={state.player} onHide={() => setRevealed(false)}/>
             : <CardBack onReveal={() => setRevealed(true)}/>}
 
+        {state.mode === "full" && <Box mt={3}>
+            <Button variant="contained" color="primary" size="large" fullWidth component={Link} to="/game/board">
+                Ir al tablero
+            </Button>
+        </Box>}
+
         <Box mt={4} textAlign="center">
             <Button size="small" color="default" onClick={() => setConfirmLeave(true)}>Salir de la partida</Button>
         </Box>

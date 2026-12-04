@@ -6,6 +6,7 @@ import NewGameForm from "./newGameForm";
 import JoinForm from "./JoinForm";
 import WaitingRoom from "./WaitingRoom";
 import CharacterInfo from "./CharacterInfo";
+import Board from "./Board";
 import React from "react";
 import GameClient from "../model/GameClient";
 import {apiRequest, errorMessage} from "../model/errors";
@@ -70,6 +71,17 @@ export function Game() {
             return null;
         });
 
+    // Acciones del tablero. El nuevo estado llega por el stream en vivo.
+    const boardAction = (action, body) =>
+        apiRequest(GameClient(state.player, state.token).boardAction(state.game, action, body))
+            .then(r => r.error ? errorMessage(r) : null);
+    const board = {
+        proposeTeam: (team) => boardAction("team", {team}),
+        recordTeamVote: (approved) => boardAction("team-vote", {approved}),
+        voteMission: (success) => boardAction("mission-vote", {success}),
+        assassinate: (target) => boardAction("assassinate", {target}),
+    };
+
     const leaveGame = () => setState(EMPTY_STATE);
 
     // Para el polling de respaldo de la sala de espera.
@@ -90,6 +102,10 @@ export function Game() {
                     <Route exact path={["/newGame", "/waiting"]} render={props =>
                         <WaitingRoom {...props} state={state} getGame={getGame}
                                      onStart={startGame} onLoadCharacter={loadCharacter} onLeave={leaveGame}/>
+                    }/>
+                    <Route exact path="/game/board" render={props =>
+                        <Board {...props} state={state} getGame={getGame} actions={board}
+                               onLoadCharacter={loadCharacter} onLeave={leaveGame}/>
                     }/>
                     <Route exact path="/game/character" render={props =>
                         <CharacterInfo {...props} state={state} onLeave={leaveGame}/>
