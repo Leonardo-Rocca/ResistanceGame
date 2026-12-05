@@ -14,7 +14,7 @@ import BeenhereIcon from '@material-ui/icons/Beenhere';
 import WhatshotIcon from '@material-ui/icons/Whatshot';
 import {getCharacterDesciption, getGoodOrEvil, getSource, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
-import {evilColor, goodColor, m3} from "../theme";
+import {accentOnDark, evilColor, goodColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
 
 // Tarjeta del personaje, la misma en la pantalla del personaje y en el
@@ -125,8 +125,9 @@ function Back({onReveal}) {
     return <ButtonBase onClick={onReveal} focusRipple style={{width: "100%", height: "100%"}}>
         <Box width="100%" height="100%" px={3} display="flex" flexDirection="column" alignItems="center"
              justifyContent="center"
-             style={{background: `linear-gradient(160deg, ${m3.brand} 0%, ${m3.primary} 100%)`, color: "#fff"}}>
-            <LockIcon style={{fontSize: 56}}/>
+             style={{background: `linear-gradient(160deg, ${m3.brand} 0%, ${m3.primary} 100%)`, color: "#fff",
+                 boxShadow: `inset 0 0 0 8px ${m3.brand}, inset 0 0 0 9px ${accentOnDark}`}}>
+            <LockIcon style={{fontSize: 56, color: accentOnDark}}/>
             <Typography variant="h5" component="p" style={{marginTop: 16}}>Tu personaje está oculto</Typography>
             <Typography variant="body2" style={{marginTop: 8, opacity: 0.85}}>
                 Tocá para verlo. Asegurate de que nadie esté mirando tu pantalla.

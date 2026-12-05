@@ -22,7 +22,7 @@ import {allDescriptions, getGoodOrEvil, getThumb, GOOD_TEAM} from "../model/cons
 import {evilColor, goodColor} from "../theme";
 
 const cell = {padding: "6px 8px", textAlign: "center"};
-const highlight = {backgroundColor: "rgba(13, 71, 161, 0.1)", fontWeight: "bold"};
+const highlight = {backgroundColor: "rgba(4, 40, 95, 0.1)", fontWeight: "bold"};
 
 // Tabla de jugadores por misión. Si se pasa `players`, muestra solo esa fila.
 export function MissionTable({players}) {

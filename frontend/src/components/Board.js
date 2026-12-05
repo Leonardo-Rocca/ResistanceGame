@@ -22,7 +22,7 @@ import ActionButton, {useAction} from "./ActionButton";
 import useLiveGame from "../model/useLiveGame";
 import {getGoodOrEvil, getThumb, GOOD_TEAM} from "../model/constants";
 import {roleName} from "../model/rules";
-import {evilColor, goodColor, liveColor, m3} from "../theme";
+import {accent, accentText, evilColor, goodColor, liveColor, m3} from "../theme";
 import {useHeading} from "./landing/preview";
 import {NextGameBanner, RematchButton} from "./Rematch";
 import RoleCard from "./RoleCard";
@@ -53,8 +53,8 @@ function MissionTrack({board}) {
             return <Box key={i} textAlign="center" width={56}>
                 <Box width={48} height={48} mx="auto" borderRadius="50%" display="flex" alignItems="center"
                      justifyContent="center" border={current ? 3 : 1}
-                     borderColor={current ? "primary.main" : result ? bg : "divider"}
-                     style={{backgroundColor: bg, color: result ? "#fff" : m3.onSurface}}
+                     style={{borderColor: current ? accent : result ? bg : m3.outlineVariant,
+                         backgroundColor: bg, color: result ? "#fff" : m3.onSurface}}
                      aria-label={`Misión ${i + 1}: ${size} jugadores${result ? (result.Success ? ", éxito" : ", fracaso") : ""}`}>
                     {result
                         ? (result.Success ? <CheckIcon/> : <CloseIcon/>)
@@ -98,10 +98,12 @@ function LastResult({board}) {
 function TeamChips({team, voted = [], me}) {
     return <Box display="flex" flexWrap="wrap" justifyContent="center" my={1}>
         {team.map(name => <Box key={name} m={0.5}>
-            <Chip avatar={<Avatar>{voted.includes(name) ? <CheckIcon fontSize="small"/> : initial(name)}</Avatar>}
-                  label={name === me ? `${name} (vos)` : name}
-                  color={voted.includes(name) ? "primary" : "default"}
-                  variant={voted.includes(name) ? "default" : "outlined"}/>
+            {voted.includes(name)
+                ? <Chip label={name === me ? `${name} (vos)` : name}
+                        avatar={<Avatar style={{backgroundColor: accentText, color: "#fff"}}><CheckIcon fontSize="small"/></Avatar>}
+                        style={{backgroundColor: accent, color: m3.onSurface}}/>
+                : <Chip label={name === me ? `${name} (vos)` : name} variant="outlined"
+                        avatar={<Avatar>{initial(name)}</Avatar>}/>}
         </Box>)}
     </Box>;
 }
@@ -372,9 +374,11 @@ export function BoardView({code, board, me, characterInfo, live, actions, onLeav
         <Panel>
             {(board.Phase === "TEAM" || board.Phase === "VOTE" || board.Phase === "MISSION") &&
             <Typography variant="overline" color="textSecondary" display="block" align="center">
-                {ordinal(board.Mission)} misión · Líder: {board.Leader}{isLeader && " (vos)"}
+                {ordinal(board.Mission)} misión · Líder: <span style={{color: accentText, fontWeight: 700}}>
+                    {board.Leader}{isLeader && " (vos)"}</span>
             </Typography>}
-            <Typography variant="h6" component={h1} align="center" gutterBottom>{title}</Typography>
+            <Typography variant="h6" component={h1} align="center" gutterBottom
+                        style={isLeader && !finished ? {color: accentText} : undefined}>{title}</Typography>
             {body}
         </Panel>
 

@@ -33,7 +33,7 @@ export function PhoneMock({children, height = 800, scale = 0.6}) {
     return <Box aria-hidden="true" mx="auto" flexShrink={0}
                 width={SCREEN_WIDTH * scale + 16} height={height * scale + 16}
                 borderRadius={36} p="8px"
-                style={{backgroundColor: m3.onSurface, boxShadow: "0 12px 32px rgba(13, 71, 161, 0.25)", userSelect: "none"}}>
+                style={{backgroundColor: m3.onSurface, boxShadow: "0 12px 32px rgba(4, 40, 95, 0.25)", userSelect: "none"}}>
         <Box width={SCREEN_WIDTH * scale} height={height * scale} borderRadius={28} overflow="hidden"
              position="relative" style={{backgroundColor: m3.background}}>
             <div ref={inertRef} style={{

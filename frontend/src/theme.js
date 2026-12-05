@@ -1,23 +1,35 @@
 import {createMuiTheme} from "@material-ui/core/styles";
 
 // Tema Material 3 (esquema "Fidelity", claro) generado con
-// material-color-utilities a partir del color de marca #0d47a1, adaptado a
+// material-color-utilities a partir del color de marca #04285f, adaptado a
 // Material-UI v4. Cinzel (cargada en public/index.html) para los títulos.
+// El azul de marca es más oscuro que el de los leales (goodColor) para que
+// los botones no se confundan con el bando.
 export const m3 = {
-    brand: "#0d47a1",          // primaryContainer: el color de marca tal cual
-    primary: "#003178",
-    secondary: "#4f5e82",
-    secondaryContainer: "#c5d4fe",
-    onSecondaryContainer: "#4d5b7f",
+    brand: "#04285f",          // primaryContainer: el color de marca tal cual
+    primary: "#001439",
+    secondary: "#555e76",
+    secondaryContainer: "#d9e2ff",
+    onSecondaryContainer: "#5b647d",
     error: "#ba1a1a",
-    background: "#faf8ff",     // surface
+    background: "#faf8fe",     // surface
     surfaceLowest: "#ffffff",
-    surfaceContainer: "#ededf5",
-    onSurface: "#1a1b21",
-    onSurfaceVariant: "#434652",
-    outline: "#737783",
-    outlineVariant: "#c3c6d4",
+    surfaceContainer: "#eeedf3",
+    onSurface: "#1a1b1f",
+    onSurfaceVariant: "#444650",
+    outline: "#747781",
+    outlineVariant: "#c4c6d1",
 };
+
+// Acento ocre, sacado del dorado de la máscara del logo (paleta tonal de
+// #c9a227). Se usa poco, para lo que importa ahora: la misión en curso, el
+// líder, quién ya votó y el dorso de la tarjeta del personaje.
+// - accent: fondos y bordes (contraste 3:1 con el fondo; con texto oscuro).
+// - accentText: texto ocre sobre fondo claro (AA).
+// - accentOnDark: detalles sobre el azul de marca.
+export const accent = "#b18c09";
+export const accentText = "#755b00";
+export const accentOnDark = "#ecc246";
 
 // Colores de los bandos, con contraste AA sobre el fondo y con texto blanco.
 export const goodColor = "#1565c0";
