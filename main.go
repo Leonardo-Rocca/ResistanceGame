@@ -165,7 +165,7 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 			fail(c, http.StatusBadRequest, "invalid body")
 			return
 		}
-		game, err := repo.RecordTeamVote(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), *body.Approved)
+		game, err := repo.VoteTeam(c.Param("id"), c.Param("name"), c.GetHeader(TOKEN_HEADER), *body.Approved)
 		respond(c, game, err)
 	})
 

@@ -65,7 +65,7 @@ const STEPS = [
     {
         title: "Jugá con tu tablero o sin él",
         text: "Si tenés el juego de mesa, seguís con tu tablero. Si no, elegí Partida completa: el líder arma el equipo, "
-            + "la mesa vota con el pulgar y cada integrante juega Éxito o Fracaso desde su celular. "
+            + "todos votan desde el celular si lo aprueban y cada integrante juega Éxito o Fracaso desde su celular. "
             + "Nadie sabe qué votaste, solo cuántos fracasos hubo.",
         mock: <BoardMock/>,
     },

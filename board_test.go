@@ -67,9 +67,7 @@ func playMission(t *testing.T, repo *GamesRepository, id string, tokens map[stri
 	if _, err := repo.ProposeTeam(id, b.Leader, tokens[b.Leader], team); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := repo.RecordTeamVote(id, b.Leader, tokens[b.Leader], true); err != nil {
-		t.Fatal(err)
-	}
+	voteTeam(t, repo, id, tokens, b.Order, true)
 	for _, name := range team {
 		success := !(fail && isEvil(roles[name]))
 		if _, err := repo.VoteMission(id, name, tokens[name], success); err != nil {
@@ -129,10 +127,7 @@ func TestRejectedTeamPassesTheLeadAndFiveRejectionsLose(t *testing.T) {
 		if _, err := repo.ProposeTeam(id, b.Leader, tokens[b.Leader], []string{"p0", "p1"}); err != nil {
 			t.Fatal(err)
 		}
-		view, err := repo.RecordTeamVote(id, b.Leader, tokens[b.Leader], false)
-		if err != nil {
-			t.Fatal(err)
-		}
+		view := voteTeam(t, repo, id, tokens, b.Order, false)
 		if i < maxRejections {
 			next := b.Order[(indexOf(b.Order, b.Leader)+1)%5]
 			if view.Board.Leader != next || view.Board.Rejections != i || view.Board.Phase != PhaseTeam {
@@ -162,7 +157,7 @@ func TestMissionVotesAreSecretAndLoyalCannotFail(t *testing.T) {
 		t.Errorf("vote before approval: expected ErrWrongPhase, got %v", err)
 	}
 	repo.ProposeTeam(id, b.Leader, tokens[b.Leader], team)
-	repo.RecordTeamVote(id, b.Leader, tokens[b.Leader], true)
+	voteTeam(t, repo, id, tokens, b.Order, true)
 
 	outsider := ""
 	for _, name := range b.Order {
@@ -289,13 +284,85 @@ func TestFourthMissionNeedsTwoFailsWithSevenPlayers(t *testing.T) {
 	// Un solo fracaso: la misión sale bien.
 	team := pickTeam(b, roles, true)
 	repo.ProposeTeam(id, b.Leader, tokens[b.Leader], team)
-	repo.RecordTeamVote(id, b.Leader, tokens[b.Leader], true)
+	voteTeam(t, repo, id, tokens, b.Order, true)
 	for i, name := range team {
 		repo.VoteMission(id, name, tokens[name], i != 0) // solo el primer malo falla
 	}
 	b = boardOf(t, repo, id)
 	if r := b.Results[3]; r.Fails != 1 || !r.Success {
 		t.Fatalf("expected mission 4 to succeed with 1 fail, got %+v", r)
+	}
+}
+
+// voteTeam hace votar a toda la mesa lo mismo y devuelve la vista final.
+func voteTeam(t *testing.T, repo *GamesRepository, id string, tokens map[string]string, order []string, approved bool) GameView {
+	t.Helper()
+	var view GameView
+	for _, name := range order {
+		var err error
+		if view, err = repo.VoteTeam(id, name, tokens[name], approved); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+	return view
+}
+
+func TestTeamVoteIsHiddenUntilEveryoneVotes(t *testing.T) {
+	repo := newTestRepo()
+	id, tokens, _ := fullGame(t, repo, 5, nil)
+	b := boardOf(t, repo, id)
+	team := []string{"p0", "p1"}
+
+	if _, err := repo.VoteTeam(id, "p0", tokens["p0"], true); !errors.Is(err, ErrWrongPhase) {
+		t.Errorf("vote before the team: expected ErrWrongPhase, got %v", err)
+	}
+	repo.ProposeTeam(id, b.Leader, tokens[b.Leader], team)
+
+	// 2 a favor y 3 en contra: se rechaza.
+	approvals := map[string]bool{"p0": true, "p1": true, "p2": false, "p3": false, "p4": false}
+	for i, name := range b.Order[:4] {
+		view, err := repo.VoteTeam(id, name, tokens[name], approvals[name])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(view.Board.Voted) != i+1 || view.Board.LastVote != nil {
+			t.Fatalf("after %d votes: %+v", i+1, view.Board)
+		}
+		body, _ := json.Marshal(view.Board)
+		if strings.Contains(string(body), "true") || strings.Contains(string(body), "false") {
+			t.Errorf("view leaks a team vote: %s", body)
+		}
+	}
+	if _, err := repo.VoteTeam(id, b.Order[0], tokens[b.Order[0]], false); !errors.Is(err, ErrAlreadyVoted) {
+		t.Errorf("double vote: expected ErrAlreadyVoted, got %v", err)
+	}
+	if _, err := repo.VoteTeam(id, b.Order[4], tokens[b.Order[0]], true); !errors.Is(err, ErrInvalidToken) {
+		t.Errorf("vote with another token: expected ErrInvalidToken, got %v", err)
+	}
+
+	last := b.Order[4]
+	view, err := repo.VoteTeam(id, last, tokens[last], approvals[last])
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := view.Board.LastVote
+	if v == nil || v.Approved || v.Leader != b.Leader || len(v.Votes) != 5 || v.Votes["p0"] != true || v.Votes["p2"] != false {
+		t.Fatalf("expected the revealed rejection, got %+v", v)
+	}
+	if view.Board.Phase != PhaseTeam || view.Board.Rejections != 1 || len(view.Board.Voted) != 0 {
+		t.Fatalf("expected a new leader to pick a team, got %+v", view.Board)
+	}
+
+	// Con 6 jugadores, 3 a 3 es empate y se rechaza.
+	repo = newTestRepo()
+	id, tokens, _ = fullGame(t, repo, 6, nil)
+	b = boardOf(t, repo, id)
+	repo.ProposeTeam(id, b.Leader, tokens[b.Leader], []string{"p0", "p1"})
+	for i, name := range b.Order {
+		view, _ = repo.VoteTeam(id, name, tokens[name], i < 3)
+	}
+	if view.Board.LastVote.Approved || view.Board.Rejections != 1 {
+		t.Errorf("a tie should reject: %+v", view.Board)
 	}
 }
 

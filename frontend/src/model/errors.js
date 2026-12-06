@@ -13,7 +13,7 @@ const messages = {
     "not enough players": "Se necesitan al menos 5 jugadores para empezar.",
     "not your turn": "No es tu turno.",
     "invalid team": "El equipo no tiene la cantidad de jugadores que pide la misión.",
-    "already voted": "Ya votaste en esta misión.",
+    "already voted": "Ya votaste.",
     "loyal players must play success": "Los leales a Arturo siempre juegan Éxito.",
     "not possible at this point of the game": "La partida ya avanzó. Esperá un segundo a que se actualice la pantalla.",
     "game is not in full mode": "Esta partida es solo de reparto de roles.",

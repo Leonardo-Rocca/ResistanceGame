@@ -85,7 +85,7 @@ export function Game() {
             .then(r => r.error ? errorMessage(r) : null);
     const board = {
         proposeTeam: (team) => boardAction("team", {team}),
-        recordTeamVote: (approved) => boardAction("team-vote", {approved}),
+        voteTeam: (approved) => boardAction("team-vote", {approved}),
         voteMission: (success) => boardAction("mission-vote", {success}),
         assassinate: (target) => boardAction("assassinate", {target}),
     };

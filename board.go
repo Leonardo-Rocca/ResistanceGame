@@ -2,9 +2,9 @@ package main
 
 import "errors"
 
-// Modo "partida completa": la app lleva el tablero (misiones, líder, rechazos)
-// y los votos secretos de las misiones. La discusión y el voto para aprobar el
-// equipo siguen en la mesa: el líder solo registra el resultado.
+// Modo "partida completa": la app lleva el tablero (misiones, líder, rechazos),
+// el voto de todos para aprobar el equipo y los votos secretos de las misiones.
+// La discusión sigue en la mesa.
 
 type Mode string
 
@@ -17,7 +17,7 @@ type Phase string
 
 const (
 	PhaseTeam       Phase = "TEAM"        // el líder elige el equipo
-	PhaseVote       Phase = "VOTE"        // la mesa vota el equipo; el líder registra el resultado
+	PhaseVote       Phase = "VOTE"        // todos votan desde la app si aprueban el equipo
 	PhaseMission    Phase = "MISSION"     // los del equipo juegan Éxito/Fracaso en secreto
 	PhaseFinalGuess Phase = "FINAL_GUESS" // el Asesino intenta adivinar quién es Merlín
 	PhaseFinished   Phase = "FINISHED"
@@ -85,10 +85,22 @@ type board struct {
 	rejections int // equipos rechazados seguidos en esta misión
 	team       []string
 	votes      map[string]bool // nombre → jugó Éxito
+	teamVotes  map[string]bool // nombre → aprueba el equipo propuesto
+	lastVote   *TeamVote       // la última votación de equipo terminada
 	results    []MissionResult
 	winner     string
 	reason     string
 	target     string // a quién eligió el Asesino
+}
+
+// TeamVote es una votación de equipo terminada. Como en el juego físico, los
+// votos se revelan todos juntos cuando votó toda la mesa.
+type TeamVote struct {
+	Mission  int
+	Leader   string
+	Team     []string
+	Votes    map[string]bool // nombre → aprobó
+	Approved bool
 }
 
 // BoardView es la parte pública del tablero. Roles solo se completa cuando la
@@ -102,7 +114,8 @@ type BoardView struct {
 	Leader       string
 	Rejections   int
 	Team         []string
-	Voted        []string
+	Voted        []string  // quién ya votó (en VOTE, toda la mesa; en MISSION, el equipo), nunca qué
+	LastVote     *TeamVote `json:",omitempty"`
 	Results      []MissionResult
 	Winner       string               `json:",omitempty"`
 	Reason       string               `json:",omitempty"`
@@ -135,10 +148,27 @@ func (game *Game) boardView() *BoardView {
 		Reason:       b.reason,
 		Target:       b.target,
 	}
-	for _, name := range b.team { // en el orden del equipo, no del mapa
-		if _, ok := b.votes[name]; ok {
-			view.Voted = append(view.Voted, name)
+	switch b.phase { // en el orden de la mesa o del equipo, no del mapa
+	case PhaseVote:
+		for _, name := range b.order {
+			if _, ok := b.teamVotes[name]; ok {
+				view.Voted = append(view.Voted, name)
+			}
 		}
+	case PhaseMission:
+		for _, name := range b.team {
+			if _, ok := b.votes[name]; ok {
+				view.Voted = append(view.Voted, name)
+			}
+		}
+	}
+	if v := b.lastVote; v != nil {
+		votes := make(map[string]bool, len(v.Votes))
+		for name, approved := range v.Votes {
+			votes[name] = approved
+		}
+		view.LastVote = &TeamVote{Mission: v.Mission, Leader: v.Leader, Team: append([]string{}, v.Team...),
+			Votes: votes, Approved: v.Approved}
 	}
 	if b.phase == PhaseFinished {
 		view.Roles = make(map[string]Character, len(game.Characters))
@@ -196,32 +226,54 @@ func (repo *GamesRepository) ProposeTeam(gameID, playerName, token string, team 
 		}
 		b.team = append([]string{}, team...)
 		b.phase = PhaseVote
+		b.teamVotes = make(map[string]bool)
 		return nil
 	})
 }
 
-// RecordTeamVote: el líder registra si la mesa aprobó el equipo.
-func (repo *GamesRepository) RecordTeamVote(gameID, playerName, token string, approved bool) (GameView, error) {
+// VoteTeam: cada jugador de la mesa (incluido el líder) aprueba o rechaza el
+// equipo propuesto. Hasta que votan todos solo se sabe quién votó; después se
+// revela cada voto y el equipo va a la misión si lo aprobó más de la mitad.
+func (repo *GamesRepository) VoteTeam(gameID, playerName, token string, approved bool) (GameView, error) {
 	return repo.boardAction(gameID, playerName, token, func(game *Game, b *board) error {
 		if b.phase != PhaseVote {
 			return ErrWrongPhase
 		}
-		if b.order[b.leader] != playerName {
+		if !b.seated(playerName) {
 			return ErrNotYourTurn
 		}
-		if approved {
-			b.phase = PhaseMission
-			b.votes = make(map[string]bool)
-			return nil
+		if _, voted := b.teamVotes[playerName]; voted {
+			return ErrAlreadyVoted
 		}
-		b.rejections++
-		if b.rejections >= maxRejections {
-			b.finish(TeamEvil, ReasonRejections)
-			return nil
+		b.teamVotes[playerName] = approved
+		if len(b.teamVotes) == len(b.order) {
+			b.resolveTeamVote()
 		}
-		b.nextLeader()
 		return nil
 	})
+}
+
+func (b *board) resolveTeamVote() {
+	yes := 0
+	for _, approved := range b.teamVotes {
+		if approved {
+			yes++
+		}
+	}
+	approved := yes*2 > len(b.order) // un empate rechaza
+	b.lastVote = &TeamVote{Mission: b.mission, Leader: b.order[b.leader], Team: b.team, Votes: b.teamVotes, Approved: approved}
+	b.teamVotes = nil
+	if approved {
+		b.phase = PhaseMission
+		b.votes = make(map[string]bool)
+		return
+	}
+	b.rejections++
+	if b.rejections >= maxRejections {
+		b.finish(TeamEvil, ReasonRejections)
+		return
+	}
+	b.nextLeader()
 }
 
 // VoteMission: un integrante del equipo juega Éxito o Fracaso en secreto.

@@ -136,37 +136,89 @@ function PickTeam({board, me, actions}) {
     </>;
 }
 
-// VOTE: la mesa vota a mano alzada y el líder registra el resultado.
-function RecordVote({board, isLeader, actions}) {
+// Cuántos votos a favor hacen falta: más de la mitad de la mesa.
+const needed = (players) => Math.floor(players / 2) + 1;
+
+// VOTE: todos votan desde la app si el equipo va a la misión. Tiene que quedar
+// claro que esto no es la misión (todavía nadie juega Éxito o Fracaso) y que
+// los votos se ven todos juntos al final, como al dar vuelta las fichas.
+function TeamVote({board, me, actions}) {
     const action = useAction();
+    const [myVote, setMyVote] = React.useState(null);
+    const voted = board.Voted.includes(me);
+    const players = board.Order.length;
     const lastChance = board.Rejections === 4;
+    const vote = (approved) => action.run(() => actions.voteTeam(approved).then(error => {
+        if (!error) setMyVote(approved);
+        return error;
+    }));
+
     return <>
-        <Typography align="center" paragraph>
-            Voten todos a la vez con el pulgar: <ThumbUpIcon fontSize="inherit"/> aprueba,{" "}
-            <ThumbDownIcon fontSize="inherit"/> rechaza. Se aprueba con más de la mitad de los votos.
+        <Typography align="center">
+            {board.Leader === me ? "Propusiste" : <><b>{board.Leader}</b> propone</>} este equipo
+            para la {ordinal(board.Mission)} misión:
         </Typography>
+        <TeamChips team={board.Team} me={me}/>
+        <Box p={1.5} mb={2} borderRadius={12} bgcolor={m3.secondaryContainer}>
+            <Typography variant="body2">
+                <b>Votás si este equipo va a la misión.</b> Todavía no es la misión: nadie juega Éxito o Fracaso.
+                Vota toda la mesa, incluido el líder. Los votos se muestran todos juntos cuando votaron
+                los {players}, y el equipo va si lo aprueban {needed(players)} o más.
+            </Typography>
+        </Box>
         {lastChance && <Typography align="center" color="error" paragraph>
             <b>Es el 5º equipo: si se rechaza, ganan los malos.</b>
         </Typography>}
-        {isLeader
-            ? <Box display="flex" mt={1}>
+        {voted
+            ? <Typography align="center" paragraph>
+                <LockIcon fontSize="inherit"/>{" "}
+                {myVote === null ? "Ya votaste." : <>Votaste <b>{myVote ? "Apruebo" : "Rechazo"}</b>.</>}
+                {" "}Esperando a los demás.
+            </Typography>
+            : <Box display="flex" mb={1}>
                 <Box flex={1} mr={1}>
-                    <Button fullWidth size="large" variant="contained" color="primary" disabled={action.busy}
-                            onClick={() => action.run(() => actions.recordTeamVote(true))}>
-                        <ThumbUpIcon style={{marginRight: 8}}/> Aprobado
+                    <Button fullWidth size="large" variant="contained" disabled={action.busy}
+                            style={{backgroundColor: liveColor, color: "#fff", minHeight: 64}}
+                            onClick={() => vote(true)}>
+                        <ThumbUpIcon style={{marginRight: 8}}/> Apruebo
                     </Button>
                 </Box>
                 <Box flex={1}>
-                    <Button fullWidth size="large" variant="outlined" disabled={action.busy}
-                            style={{color: evilColor, borderColor: evilColor}}
-                            onClick={() => action.run(() => actions.recordTeamVote(false))}>
-                        <ThumbDownIcon style={{marginRight: 8}}/> Rechazado
+                    <Button fullWidth size="large" variant="contained" disabled={action.busy}
+                            style={{backgroundColor: evilColor, color: "#fff", minHeight: 64}}
+                            onClick={() => vote(false)}>
+                        <ThumbDownIcon style={{marginRight: 8}}/> Rechazo
                     </Button>
                 </Box>
-            </Box>
-            : <Typography align="center" color="textSecondary">{board.Leader} registra el resultado.</Typography>}
+            </Box>}
         {action.error && <Typography color="error" role="alert" align="center">{action.error}</Typography>}
+        <Typography variant="body2" align="center" color="textSecondary" style={{marginTop: 8}}>
+            Votaron {board.Voted.length} de {players}
+        </Typography>
+        <TeamChips team={board.Order} voted={board.Voted} me={me}/>
     </>;
+}
+
+// Resultado de la última votación de equipo, con el voto de cada uno a la vista.
+function VoteResult({vote, players}) {
+    const yes = players.filter(n => vote.Votes[n]).length;
+    return <Box mb={2} p={1.5} borderRadius={12} border={1} borderColor="divider">
+        <Typography variant="body2" align="center" style={{fontWeight: 600}}>
+            {vote.Approved ? "Equipo aprobado" : "Equipo rechazado"} ({yes} a {players.length - yes}) ·
+            propuesto por {vote.Leader}: {vote.Team.join(", ")}
+        </Typography>
+        <Box display="flex" flexWrap="wrap" justifyContent="center" mt={1}>
+            {players.map(name => {
+                const approved = vote.Votes[name];
+                const Icon = approved ? ThumbUpIcon : ThumbDownIcon;
+                return <Box key={name} display="flex" alignItems="center" mx={1} my={0.25}>
+                    <Icon fontSize="small" style={{color: approved ? liveColor : evilColor, marginRight: 4}}
+                          aria-label={approved ? "aprobó" : "rechazó"}/>
+                    <Typography variant="body2" component="span">{name}</Typography>
+                </Box>;
+            })}
+        </Box>
+    </Box>;
 }
 
 // MISSION: cada integrante juega Éxito o Fracaso en secreto. Los dos botones
@@ -323,7 +375,7 @@ export default function Board({state, getGame, actions, rematch, onLoadCharacter
 
 // Parte visual del tablero: solo recibe datos y callbacks, así la usan tanto
 // la app (Board) como la landing (con datos de ejemplo). `actions` tiene
-// proposeTeam, recordTeamVote, voteMission y assassinate, que devuelven una
+// proposeTeam, voteTeam, voteMission y assassinate, que devuelven una
 // promesa con un error o null. `characterInfo` es el personaje del jugador
 // (puede faltar un momento después de recargar): se muestra en una tarjeta
 // oculta, para no tener que cambiar de pantalla.
@@ -332,6 +384,14 @@ export function BoardView({code, board, me, characterInfo, live, actions, onLeav
     const h1 = useHeading("h1");
     const isLeader = board.Leader === me;
     const finished = board.Phase === "FINISHED";
+
+    // La última votación se muestra mientras sigue siendo noticia: el equipo
+    // rechazado (ahora arma otro líder), el aprobado que juega la misión, o el
+    // quinto rechazo que terminó la partida.
+    const vote = board.LastVote;
+    const showVote = vote && vote.Mission === board.Mission && (
+        (board.Phase === "TEAM" && !vote.Approved) || board.Phase === "MISSION"
+        || (finished && board.Reason === "REJECTIONS"));
 
     let title, body;
     switch (board.Phase) {
@@ -344,8 +404,8 @@ export function BoardView({code, board, me, characterInfo, live, actions, onLeav
                 </Typography>;
             break;
         case "VOTE":
-            title = "¿Aprueban este equipo?";
-            body = <><TeamChips team={board.Team} me={me}/><RecordVote board={board} isLeader={isLeader} actions={actions}/></>;
+            title = "Votación: ¿este equipo va a la misión?";
+            body = <TeamVote key={`${board.Mission}-${board.Rejections}`} board={board} me={me} actions={actions}/>;
             break;
         case "MISSION":
             title = "Misión en curso";
@@ -379,6 +439,7 @@ export function BoardView({code, board, me, characterInfo, live, actions, onLeav
             </Typography>}
             <Typography variant="h6" component={h1} align="center" gutterBottom
                         style={isLeader && !finished ? {color: accentText} : undefined}>{title}</Typography>
+            {showVote && <VoteResult vote={vote} players={board.Order}/>}
             {body}
         </Panel>
 

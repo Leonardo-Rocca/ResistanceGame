@@ -54,7 +54,7 @@ export function PhoneMock({children, height = 800, scale = 0.6}) {
 
 // Las acciones no hacen nada: la caja es inert, pero por las dudas.
 const noop = () => Promise.resolve(null);
-const NO_ACTIONS = {proposeTeam: noop, recordTeamVote: noop, voteMission: noop, assassinate: noop};
+const NO_ACTIONS = {proposeTeam: noop, voteTeam: noop, voteMission: noop, assassinate: noop};
 
 const player = (Name, ID) => ({ID, Name});
 
