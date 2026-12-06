@@ -170,10 +170,12 @@ function Faq() {
     </ExpansionPanel>);
 }
 
-export default function NewOrJoinGame() {
+// resume: el aviso para volver a tu última partida (o sumarte a la siguiente).
+export default function NewOrJoinGame({resume}) {
     const [rulesOpen, setRulesOpen] = React.useState(false);
 
     return (<>
+        {resume}
         <MainFeaturedPost post={{
             title: "Jugá Avalon con el celular",
             description: "Roles secretos, misiones y votos para La Resistencia: Avalon. Gratis, sin registro y sin instalar nada.",

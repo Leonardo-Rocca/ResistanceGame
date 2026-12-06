@@ -42,7 +42,7 @@ export function CharacterView({player, game, mode, characterInfo, initiallyRevea
             <DialogTitle id="leave-title">¿Salir de la partida?</DialogTitle>
             <DialogContent>
                 <DialogContentText>
-                    Vas a dejar de ver tu personaje en este celular. La partida sigue para los demás.
+                    La partida sigue para los demás. Podés volver desde el inicio o entrando con el mismo código y nombre.
                 </DialogContentText>
             </DialogContent>
             <DialogActions>

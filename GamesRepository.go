@@ -209,12 +209,22 @@ func (repo *GamesRepository) CreateGame(adminName string, roles []Character, mod
 }
 
 func (repo *GamesRepository) AddPlayer(gameID string, playerName string) (JoinResult, error) {
+	return repo.JoinGame(gameID, playerName, "")
+}
+
+// JoinGame suma a un jugador a la partida. Si el nombre ya está y token es el
+// suyo, es alguien que salió y vuelve a entrar (también con la partida
+// empezada): se le devuelve la partida con el mismo token, sin cambiar nada.
+func (repo *GamesRepository) JoinGame(gameID, playerName, token string) (JoinResult, error) {
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 
 	game, err := repo.touch(gameID)
 	if err != nil {
 		return JoinResult{}, err
+	}
+	if token != "" && game.validToken(playerName, token) {
+		return JoinResult{GameView: game.view(), Token: token}, nil
 	}
 	if len(game.Characters) > 0 {
 		return JoinResult{}, ErrGameAlreadyStarted
@@ -226,7 +236,7 @@ func (repo *GamesRepository) AddPlayer(gameID string, playerName string) (JoinRe
 		return JoinResult{}, ErrTooManyPlayers
 	}
 	game.Players = append(game.Players, repo.newPlayer(playerName))
-	token := game.issueToken(playerName)
+	token = game.issueToken(playerName)
 	repo.publish(game)
 	return JoinResult{GameView: game.view(), Token: token}, nil
 }

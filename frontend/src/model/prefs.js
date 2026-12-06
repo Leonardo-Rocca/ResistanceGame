@@ -22,6 +22,36 @@ export function savePrefs(update) {
     }
 }
 
+// Partidas en las que entraste desde este celular (código → {player, token}),
+// para poder volver a entrar con el mismo nombre después de salir. lastGame es
+// la última: la portada ofrece volver a ella o sumarse a la siguiente.
+const MAX_GAMES = 10;
+
+export function rememberGame(code, player, token) {
+    const games = {...(loadPrefs().games || {})};
+    delete games[code]; // al final, como la más reciente
+    games[code] = {player, token};
+    const codes = Object.keys(games);
+    codes.slice(0, Math.max(0, codes.length - MAX_GAMES)).forEach(c => delete games[c]);
+    savePrefs({games, lastGame: code});
+}
+
+export function savedToken(code, player) {
+    const saved = (loadPrefs().games || {})[code];
+    return saved && saved.player === player ? saved.token : undefined;
+}
+
+// {code, player} de la última partida, o null.
+export function lastGame() {
+    const prefs = loadPrefs();
+    const saved = prefs.lastGame && (prefs.games || {})[prefs.lastGame];
+    return saved ? {code: prefs.lastGame, player: saved.player} : null;
+}
+
+export function forgetLastGame() {
+    savePrefs({lastGame: null});
+}
+
 // Configuración para "Nueva partida": la última usada, con la cantidad de
 // jugadores dentro del rango válido. null si nunca se creó una.
 export function lastConfig() {

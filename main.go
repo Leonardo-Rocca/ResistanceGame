@@ -121,7 +121,7 @@ func registerAPI(router *gin.Engine, repo *GamesRepository) {
 
 	router.POST("/Games/:id/players/:name", func(c *gin.Context) {
 		id := c.Param("id")
-		game, err := repo.AddPlayer(id, c.Param("name"))
+		game, err := repo.JoinGame(id, c.Param("name"), c.GetHeader(TOKEN_HEADER))
 		respond(c, game, err)
 	})
 

@@ -7,10 +7,11 @@ import JoinForm from "./JoinForm";
 import WaitingRoom from "./WaitingRoom";
 import CharacterInfo from "./CharacterInfo";
 import Board from "./Board";
+import ResumeGame from "./ResumeGame";
 import React from "react";
 import GameClient from "../model/GameClient";
 import {apiRequest, errorMessage} from "../model/errors";
-import {loadPrefs, savePrefs} from "../model/prefs";
+import {loadPrefs, rememberGame, savedToken, savePrefs} from "../model/prefs";
 
 export const APP_STATE = 'APP_STATE';
 
@@ -49,18 +50,28 @@ export function Game() {
         return apiRequest(GameClient(name, state.token).createGame({...config, ...rematch})).then(r => {
             if (r.error) return errorMessage(r);
             savePrefs({name, lastConfig: {mode: config.mode, roles: config.roles, players: plannedPlayers}});
+            rememberGame(r.data.ID, name, r.data.Token);
             setState({...EMPTY_STATE, player: name, game: r.data.ID, token: r.data.Token, mode: r.data.Mode,
                 admin: true, plannedPlayers});
             return null;
         });
     };
 
-    const joinGame = (name, rawCode) => {
+    // Si ya habías entrado a esa partida desde este celular, se manda tu token
+    // y volvés a entrar aunque haya empezado. Si la partida ya empezó (o tu
+    // nombre está tomado) pero el admin armó otra, te suma a la nueva: así
+    // sirve el código o el link viejo.
+    const joinGame = (name, rawCode, followNext = true) => {
         const game = rawCode.trim().toUpperCase();
-        return apiRequest(GameClient(name).joinGame(game)).then(r => {
+        return apiRequest(GameClient(name, savedToken(game, name)).joinGame(game)).then(r => {
+            if (followNext && (r.error === "game already started" || r.error === "player name already taken"))
+                return apiRequest(GameClient(name).getGame(game)).then(g =>
+                    g.data && g.data.NextGame ? joinGame(name, g.data.NextGame, false) : errorMessage(r));
             if (r.error) return errorMessage(r);
             savePrefs({name});
-            setState({...EMPTY_STATE, player: name, game, token: r.data.Token, mode: r.data.Mode});
+            rememberGame(game, name, r.data.Token);
+            setState({...EMPTY_STATE, player: name, game, token: r.data.Token, mode: r.data.Mode,
+                admin: r.data.Admin.Name === name});
             return null;
         });
     };
@@ -107,7 +118,9 @@ export function Game() {
     const getGame = () => apiRequest(GameClient(state.player).getGame(state.game));
 
     return (<>
-            <Route exact path="/" component={NewOrJoinGame}/>
+            <Route exact path="/" render={props =>
+                <NewOrJoinGame resume={<ResumeGame {...props} onJoin={joinGame}/>}/>
+            }/>
 
             <Container maxWidth="sm">
                 <Box my={2}>

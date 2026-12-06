@@ -110,6 +110,32 @@ func TestDuplicateNamesRejected(t *testing.T) {
 	}
 }
 
+func TestRejoinWithToken(t *testing.T) {
+	repo := newTestRepo()
+	created := repo.CreateGame("ana", nil, ModeRoles)
+	beto, _ := repo.AddPlayer(created.ID, "beto")
+	for _, name := range []string{"c", "d", "e"} {
+		repo.AddPlayer(created.ID, name)
+	}
+	repo.StartGame(created.ID, created.Token)
+
+	// Con su token vuelve a entrar aunque la partida haya empezado.
+	again, err := repo.JoinGame(created.ID, "beto", beto.Token)
+	if err != nil || again.Token != beto.Token || len(again.Players) != 4 {
+		t.Fatalf("rejoin: %+v, %v", again, err)
+	}
+	if _, err := repo.JoinGame(created.ID, "ana", created.Token); err != nil {
+		t.Errorf("admin rejoin: %v", err)
+	}
+	// Sin token, o con el de otro, no.
+	if _, err := repo.JoinGame(created.ID, "beto", ""); !errors.Is(err, ErrGameAlreadyStarted) {
+		t.Errorf("rejoin without token: expected ErrGameAlreadyStarted, got %v", err)
+	}
+	if _, err := repo.JoinGame(created.ID, "beto", created.Token); err == nil {
+		t.Error("rejoin with someone else's token should fail")
+	}
+}
+
 func TestRemoveInactive(t *testing.T) {
 	repo := newTestRepo()
 	oldID := repo.CreateGame("old", nil, ModeRoles).ID
